@@ -1,0 +1,30 @@
+# Energy model for the instruction-set simulator used by `neurosign benchmark`.
+#
+# This exists so the pipeline is runnable end to end without hardware. It is
+# `modeled` and its constants are *the same class of guess* as
+# generic-rv32.yaml, just rounded. Do not present results from this profile as
+# better than the generic one.
+target: sim-rv32
+tag: modeled
+source: "simulator placeholder constants; replace with bench data"
+
+clock_hz: 16000000
+vdd_v: 3.3
+
+instruction_pj:
+  alu:      {min: 3.0,  typ: 4.0,  max: 5.0}
+  muldiv:   {min: 9.0,  typ: 12.0, max: 16.0}
+  load:     {min: 6.0,  typ: 8.0,  max: 11.0}
+  store:    {min: 6.0,  typ: 8.0,  max: 11.0}
+  branch:   {min: 4.0,  typ: 5.0,  max: 7.0}
+  jump:     {min: 4.0,  typ: 5.0,  max: 7.0}
+
+  sram_pj_per_byte:  {min: 0.20, typ: 0.30, max: 0.50}
+  flash_pj_per_byte: {min: 0.90, typ: 1.40, max: 2.20}
+
+event_uj:
+  radio_wake: {min: 8.0, typ: 10.0, max: 16.0}
+
+battery:
+  capacity_mah: 220
+  nominal_v: 3.0

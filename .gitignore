@@ -1,0 +1,15 @@
+__pycache__/
+*.pyc
+.venv/
+*.elf
+*.o
+attest_key*.pem
+*.sarif
+ledger.jsonl
+/tmp/
+
+# The dashboard is built from src/index.html with the Supabase URL and
+# publishable key injected. The built file is a deployment artifact, not source:
+# committing it would bake a key into git history and, more importantly, would
+# let the deployed page silently drift from the template.
+/web/index.html

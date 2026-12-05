@@ -1,0 +1,103 @@
+name: "NeuroSign PQC gate"
+description: >-
+  Check a PQC signature choice against the device's flash, SRAM, latency and
+  energy budgets. Fails the job if any budget is breached, and uploads SARIF so
+  breaches appear as inline annotations.
+author: "NeuroSign"
+branding:
+  icon: "shield"
+  color: "purple"
+
+inputs:
+  config:
+    description: "Path to the neurosign.yaml device profile."
+    required: false
+    default: "neurosign.yaml"
+  matrix:
+    description: "Path to verify-cost-matrix.json."
+    required: false
+    default: "docs/verify-cost-matrix.json"
+  energy:
+    description: "Path to the energy model for the target part."
+    required: false
+    default: "energy/generic-rv32.yaml"
+  artifact:
+    description: "Gate one artifact only. Empty means every artifact."
+    required: false
+    default: ""
+  benchmark:
+    description: >-
+      Re-measure before gating ("true"). Slow (minutes) but means the gate
+      reflects the code in this commit. Default is to trust the committed
+      matrix, which is right for repos that regenerate it on a schedule.
+    required: false
+    default: "false"
+  sarif-file:
+    description: "Where to write the SARIF report."
+    required: false
+    default: "neurosign.sarif"
+
+outputs:
+  verdict:
+    description: "pass or fail"
+    value: ${{ steps.gate.outputs.verdict }}
+  sarif:
+    description: "Path to the SARIF report"
+    value: ${{ steps.gate.outputs.sarif }}
+
+runs:
+  using: "composite"
+  steps:
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: "3.11"
+
+    - name: Install NeuroSign
+      shell: bash
+      run: |
+        python -m pip install --quiet --upgrade pip
+        # Zig supplies the riscv32 freestanding cross-compiler; there is no
+        # apt package that matches this target without a full toolchain.
+        python -m pip install --quiet pyyaml cryptography pyelftools ziglang
+
+    - name: Tracer conformance
+      id: conformance
+      shell: bash
+      # Runs before anything else. An emulated number from an unverified tracer
+      # is worse than no number, because it looks authoritative.
+      run: python -m neurosign.cli conformance
+
+    - name: Re-measure
+      if: inputs.benchmark == 'true'
+      shell: bash
+      run: python -m neurosign.cli benchmark --quiet
+
+    - name: Gate
+      id: gate
+      shell: bash
+      # Capture the exit status explicitly: a non-zero exit here must still let
+      # the SARIF upload step run, so the annotations appear on the PR.
+      run: |
+        set +e
+        python -m neurosign.cli gate \
+          --config "${{ inputs.config }}" \
+          --matrix "${{ inputs.matrix }}" \
+          --energy "${{ inputs.energy }}" \
+          ${{ inputs.artifact && format('--artifact {0}', inputs.artifact) || '' }} \
+          --sarif "${{ inputs.sarif-file }}"
+        status=$?
+        if [ "$status" -eq 0 ]; then
+          echo "verdict=pass" >> "$GITHUB_OUTPUT"
+        else
+          echo "verdict=fail" >> "$GITHUB_OUTPUT"
+        fi
+        echo "sarif=${{ inputs.sarif-file }}" >> "$GITHUB_OUTPUT"
+        exit "$status"
+
+    - name: Upload SARIF
+      if: always() && hashFiles(inputs.sarif-file) != ''
+      uses: github/codeql-action/upload-sarif@v3
+      with:
+        sarif_file: ${{ inputs.sarif-file }}
+        category: neurosign

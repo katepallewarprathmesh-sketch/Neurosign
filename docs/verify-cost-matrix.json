@@ -1,0 +1,317 @@
+{
+  "raw": {
+    "LMS-SHA256-M32-H10": {
+      "classes": {
+        "alu": 23330891,
+        "branch": 1181679,
+        "jump": 124050,
+        "load": 3553369,
+        "muldiv": 0,
+        "store": 1660020
+      },
+      "instructions": 29850010,
+      "verified": true
+    },
+    "LMS-SHA256-M32-H5": {
+      "classes": {
+        "alu": 18655444,
+        "branch": 944818,
+        "jump": 98950,
+        "load": 2840354,
+        "muldiv": 0,
+        "store": 1326465
+      },
+      "instructions": 23866032,
+      "verified": true
+    },
+    "ML-DSA-44": {
+      "classes": {
+        "alu": 3883288,
+        "branch": 141441,
+        "jump": 14420,
+        "load": 666565,
+        "muldiv": 477253,
+        "store": 497968
+      },
+      "instructions": 5203683,
+      "verified": true
+    },
+    "ML-DSA-65": {
+      "classes": {
+        "alu": 6060522,
+        "branch": 220347,
+        "jump": 25046,
+        "load": 1144174,
+        "muldiv": 701965,
+        "store": 856277
+      },
+      "instructions": 8306367,
+      "verified": true
+    },
+    "ML-DSA-87": {
+      "classes": {
+        "alu": 9543107,
+        "branch": 356243,
+        "jump": 44866,
+        "load": 1997880,
+        "muldiv": 1017862,
+        "store": 1500357
+      },
+      "instructions": 13442454,
+      "verified": true
+    }
+  },
+  "rows": [
+    {
+      "algorithm": "ML-DSA-44",
+      "code_bytes_emitted": {
+        "source": "ELF .text of the verify image",
+        "tag": "emulated",
+        "unit": " B",
+        "value": {
+          "max": 9362.0,
+          "min": 9362.0,
+          "typ": 9362.0
+        }
+      },
+      "nist_status": "FIPS 204 final",
+      "notes": "",
+      "peak_stack_bytes": {
+        "source": "stack high-water mark, tracer",
+        "tag": "emulated",
+        "unit": " B",
+        "value": {
+          "max": 1676.0,
+          "min": 1676.0,
+          "typ": 1676.0
+        }
+      },
+      "public_key_bytes": 1312,
+      "signature_bytes": 2420,
+      "signer_stateful": false,
+      "standard": "FIPS 204",
+      "static_ram_bytes": 28848,
+      "verify_energy_uj": {
+        "source": "energy/sim-rv32.yaml (modeled)",
+        "tag": "modeled",
+        "unit": " uJ",
+        "value": {
+          "max": 40.9883984,
+          "min": 23.569978400000004,
+          "typ": 31.3775182
+        }
+      },
+      "verify_instructions": {
+        "source": "neurosign.emulate (RV32IMAC instruction tracer)",
+        "tag": "emulated",
+        "unit": " instr",
+        "value": {
+          "max": 5203683.0,
+          "min": 5203683.0,
+          "typ": 5203683.0
+        }
+      }
+    },
+    {
+      "algorithm": "ML-DSA-65",
+      "code_bytes_emitted": {
+        "source": "ELF .text of the verify image",
+        "tag": "emulated",
+        "unit": " B",
+        "value": {
+          "max": 9372.0,
+          "min": 9372.0,
+          "typ": 9372.0
+        }
+      },
+      "nist_status": "FIPS 204 final",
+      "notes": "",
+      "peak_stack_bytes": {
+        "source": "stack high-water mark, tracer",
+        "tag": "emulated",
+        "unit": " B",
+        "value": {
+          "max": 1676.0,
+          "min": 1676.0,
+          "typ": 1676.0
+        }
+      },
+      "public_key_bytes": 1952,
+      "signature_bytes": 3309,
+      "signer_stateful": false,
+      "standard": "FIPS 204",
+      "static_ram_bytes": 30376,
+      "verify_energy_uj": {
+        "source": "energy/sim-rv32.yaml (modeled)",
+        "tag": "modeled",
+        "unit": " uJ",
+        "value": {
+          "max": 65.2925684,
+          "min": 37.498039,
+          "typ": 49.918474599999996
+        }
+      },
+      "verify_instructions": {
+        "source": "neurosign.emulate (RV32IMAC instruction tracer)",
+        "tag": "emulated",
+        "unit": " instr",
+        "value": {
+          "max": 8306367.0,
+          "min": 8306367.0,
+          "typ": 8306367.0
+        }
+      }
+    },
+    {
+      "algorithm": "ML-DSA-87",
+      "code_bytes_emitted": {
+        "source": "ELF .text of the verify image",
+        "tag": "emulated",
+        "unit": " B",
+        "value": {
+          "max": 9384.0,
+          "min": 9384.0,
+          "typ": 9384.0
+        }
+      },
+      "nist_status": "FIPS 204 final",
+      "notes": "",
+      "peak_stack_bytes": {
+        "source": "stack high-water mark, tracer",
+        "tag": "emulated",
+        "unit": " B",
+        "value": {
+          "max": 1676.0,
+          "min": 1676.0,
+          "typ": 1676.0
+        }
+      },
+      "public_key_bytes": 2592,
+      "signature_bytes": 4627,
+      "signer_stateful": false,
+      "standard": "FIPS 204",
+      "static_ram_bytes": 32336,
+      "verify_energy_uj": {
+        "source": "energy/sim-rv32.yaml (modeled)",
+        "tag": "modeled",
+        "unit": " uJ",
+        "value": {
+          "max": 105.3265098,
+          "min": 60.39884980000001,
+          "typ": 80.40105139999999
+        }
+      },
+      "verify_instructions": {
+        "source": "neurosign.emulate (RV32IMAC instruction tracer)",
+        "tag": "emulated",
+        "unit": " instr",
+        "value": {
+          "max": 13442454.0,
+          "min": 13442454.0,
+          "typ": 13442454.0
+        }
+      }
+    },
+    {
+      "algorithm": "LMS-SHA256-M32-H5",
+      "code_bytes_emitted": {
+        "source": "ELF .text of the verify image",
+        "tag": "emulated",
+        "unit": " B",
+        "value": {
+          "max": 3274.0,
+          "min": 3274.0,
+          "typ": 3274.0
+        }
+      },
+      "nist_status": "SP 800-208 / CNSA 2.0 firmware signing",
+      "notes": "",
+      "peak_stack_bytes": {
+        "source": "stack high-water mark, tracer",
+        "tag": "emulated",
+        "unit": " B",
+        "value": {
+          "max": 820.0,
+          "min": 820.0,
+          "typ": 820.0
+        }
+      },
+      "public_key_bytes": 56,
+      "signature_bytes": 1292,
+      "signer_stateful": true,
+      "standard": "RFC 8554",
+      "static_ram_bytes": 1439,
+      "verify_energy_uj": {
+        "source": "energy/sim-rv32.yaml (modeled)",
+        "tag": "modeled",
+        "unit": " uJ",
+        "value": {
+          "max": 146.4265273,
+          "min": 85.14555239999999,
+          "typ": 113.1801833
+        }
+      },
+      "verify_instructions": {
+        "source": "neurosign.emulate (RV32IMAC instruction tracer)",
+        "tag": "emulated",
+        "unit": " instr",
+        "value": {
+          "max": 23866032.0,
+          "min": 23866032.0,
+          "typ": 23866032.0
+        }
+      }
+    },
+    {
+      "algorithm": "LMS-SHA256-M32-H10",
+      "code_bytes_emitted": {
+        "source": "ELF .text of the verify image",
+        "tag": "emulated",
+        "unit": " B",
+        "value": {
+          "max": 3274.0,
+          "min": 3274.0,
+          "typ": 3274.0
+        }
+      },
+      "nist_status": "SP 800-208 / CNSA 2.0 firmware signing",
+      "notes": "",
+      "peak_stack_bytes": {
+        "source": "stack high-water mark, tracer",
+        "tag": "emulated",
+        "unit": " B",
+        "value": {
+          "max": 820.0,
+          "min": 820.0,
+          "typ": 820.0
+        }
+      },
+      "public_key_bytes": 56,
+      "signature_bytes": 1452,
+      "signer_stateful": true,
+      "standard": "RFC 8554",
+      "static_ram_bytes": 1599,
+      "verify_energy_uj": {
+        "source": "energy/sim-rv32.yaml (modeled)",
+        "tag": "modeled",
+        "unit": " uJ",
+        "value": {
+          "max": 183.14983930000002,
+          "min": 106.49918939999999,
+          "typ": 141.56438429999997
+        }
+      },
+      "verify_instructions": {
+        "source": "neurosign.emulate (RV32IMAC instruction tracer)",
+        "tag": "emulated",
+        "unit": " instr",
+        "value": {
+          "max": 29850010.0,
+          "min": 29850010.0,
+          "typ": 29850010.0
+        }
+      }
+    }
+  ],
+  "target": "see energy/<target>.yaml"
+}

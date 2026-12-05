@@ -1,0 +1,6 @@
+algorithm,signature_bytes,public_key_bytes,verify_instructions,peak_stack_bytes,static_ram_bytes,code_bytes_emitted,verify_energy_uj,signer_stateful,standard,nist_status,tag_verify_instructions,tag_verify_energy
+ML-DSA-44,2420,1312,5203683,1676,28848,9362,23.6-41.0,no,FIPS 204,"FIPS 204 final",emulated,modeled
+ML-DSA-65,3309,1952,8306367,1676,30376,9372,37.5-65.3,no,FIPS 204,"FIPS 204 final",emulated,modeled
+ML-DSA-87,4627,2592,13442454,1676,32336,9384,60.4-105.3,no,FIPS 204,"FIPS 204 final",emulated,modeled
+LMS-SHA256-M32-H5,1292,56,23866032,820,1439,3274,85.1-146.4,yes,RFC 8554,"SP 800-208 / CNSA 2.0 firmware signing",emulated,modeled
+LMS-SHA256-M32-H10,1452,56,29850010,820,1599,3274,106.5-183.1,yes,RFC 8554,"SP 800-208 / CNSA 2.0 firmware signing",emulated,modeled

@@ -1,0 +1,69 @@
+# NeuroSign device profile (v2).
+#
+# v1 was refuted in review: it budgeted `wake_energy_uj` "incl. verify", which
+# framed firmware signature verification as a per-inference wake cost. It is
+# not -- verification happens per OTA update or per boot. v2 replaces that with
+# `verify_policy` x `events_per_day`, which is what actually converts a one-off
+# verify cost into a battery-life figure.
+#
+# Any edit here changes the gate result, so this file is version-controlled and
+# referenced by `policy_version` in every ledger entry.
+
+device: generic-rv32
+profile: constrained          # nist-baseline | cnsa2 | constrained
+
+# How often each verify actually happens on the device. The energy figures are
+# multiplied by these rates; getting them wrong is how a 100 uJ operation looks
+# like a problem when it is not.
+events:
+  - name: ota_update
+    verify_policy: per_ota
+    events_per_day: 0.01      # ~4 updates/year
+  - name: boot
+    verify_policy: per_boot
+    events_per_day: 0.2       # one boot every 5 days
+
+budgets:
+  flash_bytes: 2097152        # 2 MiB total image budget
+  sram_bytes: 393216          # 384 KiB
+  verify_peak_ram_bytes: 40960   # working memory *during* verify
+  # At 16 MHz the numbers are: ML-DSA-44 325 ms, ML-DSA-65 519 ms,
+  # ML-DSA-87 840 ms, LMS-H5 1492 ms, LMS-H10 1866 ms. The v1 budget of 50 ms
+  # was never achievable and is what a gate is supposed to catch. For an OTA
+  # update, seconds are acceptable; 2000 ms clears every algorithm while still
+  # blocking anything pathological. Revisit if verification moves onto the
+  # boot path, where 2 s of added boot time would not be acceptable.
+  verify_latency_ms: 2000
+  radio_bytes_per_update_extra: 4096   # extra sig+key bytes on air
+  battery_life_impact_pct_max: 0.5     # modeled: energy x events_per_day
+  retention_sram_bytes: 32768          # only if the artifact persists across sleep
+
+# Per-artifact algorithm policy. An empty `alg` list means "any algorithm that
+# meets the budgets"; listing algorithms pins the allowed set.
+artifacts:
+  ota_firmware:
+    # The device can hold either. Which one is *allowed* is an org decision that
+    # lives in policies/, not here -- and by default that policy (following
+    # SP 800-208 / CNSA 2.0) requires a hash-based scheme for firmware.
+    #
+    # This is a genuine, unresolved trade-off, not an oversight:
+    #   LMS-SHA256-M32-H10  policy-compliant, but 1,866 ms to verify and
+    #                       STATEFUL on the signing side (a signing host that
+    #                       loses its leaf counter can reuse a one-time key and
+    #                       catastrophically fail)
+    #   ML-DSA-44           325 ms and stateless, but not hash-based
+    # Run `neurosign gate` to see both against the budgets, and
+    # `--policy` to see which ones policy actually permits.
+    alg: [ML-DSA-44, LMS-SHA256-M32-H10]
+    max_sig_bytes: 2420
+  model_graph:
+    alg: [ML-DSA-44]
+    max_sig_bytes: 2420
+  root_anchor:
+    alg: [SLH-DSA-192s]
+    verify_at: provisioning
+
+# strict: any budget breach fails the build.
+# warn:   breaches are reported but do not fail (blocked-by-design, for
+#         pilots that need to land a non-compliant config temporarily).
+policy: strict

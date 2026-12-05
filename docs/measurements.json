@@ -1,0 +1,28 @@
+{
+ "label": "emulated",
+ "tool": "neurosign/emulate/rv32.py (RV32IMAC instruction tracer)",
+ "mldsa": {
+  "ML-DSA-44": {
+   "instructions": 274611,
+   "peak_stack_bytes": 1260,
+   "exit": 0
+  },
+  "ML-DSA-65": {
+   "instructions": 397276,
+   "peak_stack_bytes": 1260,
+   "exit": 0
+  },
+  "ML-DSA-87": {
+   "instructions": 522060,
+   "peak_stack_bytes": 1260,
+   "exit": 0
+  }
+ },
+ "lms": {
+  "LMS-SHA256-M32-H5": {
+   "instructions": 29782926,
+   "peak_stack_bytes": 820,
+   "exit": 0
+  }
+ }
+}

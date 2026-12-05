@@ -1,0 +1,43 @@
+# Energy model constants for a generic RV32IMAC core.
+#
+# Every constant here is `modeled`, not measured. They come from typical
+# published figures for a Cortex-M4-class / CV32E40P-class core at 3.3 V and
+# are deliberately given as ranges: a single point estimate would imply a
+# precision this data does not have.
+#
+# Replace with datasheet or bench numbers and re-tag before quoting any of the
+# derived energy figures. tests/test_energy.py asserts the tag survives the
+# whole pipeline.
+target: generic-rv32
+tag: modeled
+source: "typical M4/CV32E40P-class figures; NOT silicon measurements"
+notes: >
+  Instruction-class energies are per-instruction averages in picojoules at
+  Vdd = 3.3 V. The spread reflects the fact that ALU ops on this class of core
+  are dominated by fetch/decode energy, and multiply is the only op with a
+  materially different cost.
+
+clock_hz: 16000000
+vdd_v: 3.3
+
+# Per-instruction energy, pJ (min, typical, max)
+instruction_pj:
+  alu:      {min: 3.0,  typ: 4.5,  max: 6.5}
+  muldiv:   {min: 9.0,  typ: 14.0, max: 22.0}
+  load:     {min: 6.0,  typ: 9.0,  max: 14.0}
+  store:    {min: 6.0,  typ: 9.0,  max: 14.0}
+  branch:   {min: 4.0,  typ: 6.0,  max: 9.0}
+  jump:     {min: 4.0,  typ: 6.0,  max: 9.0}
+
+# Memory access energy, pJ per byte touched
+  sram_pj_per_byte:  {min: 0.20, typ: 0.35, max: 0.60}
+  flash_pj_per_byte: {min: 0.90, typ: 1.55, max: 2.60}
+
+# Per-event fixed cost, uJ (e.g. radio wake for an OTA check)
+event_uj:
+  radio_wake: {min: 8.0, typ: 12.0, max: 20.0}
+
+# Battery reference for the impact percentage
+battery:
+  capacity_mah: 220        # CR2032-class coin cell
+  nominal_v: 3.0

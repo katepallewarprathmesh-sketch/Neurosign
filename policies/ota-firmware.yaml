@@ -1,0 +1,28 @@
+# Example org policy: what may be signed for OTA firmware.
+#
+# This is the "policy as code" layer that the gate enforces locally and the
+# ledger records. It is separate from neurosign.yaml (which describes the
+# *device*) because policy outlives any one board.
+policy_version: 2
+artifacts:
+  ota_firmware:
+    allowed_algorithms: [ML-DSA-44, LMS-SHA256-M32-H10]
+    # SP 800-208 / CNSA 2.0: firmware signing should use a hash-based scheme,
+    # because its security assumptions survive a quantum adversary with no new
+    # hardness assumption. ML-DSA is allowed here as a secondary path only.
+    require_hash_based: true
+    min_signature_bytes: 1292
+  model_graph:
+    allowed_algorithms: [ML-DSA-44]
+    require_hash_based: false
+    min_signature_bytes: 2420
+  root_anchor:
+    allowed_algorithms: [SLH-DSA-192s]
+    verify_at: provisioning
+    require_hash_based: true
+evidence:
+  # A gate result may only be attested if every dimension it reports is at least
+  # this strong. `emulated` is accepted for OTA because silicon measurement is
+  # not available for a generic core; flip to `measured` once a board exists.
+  minimum_tag: emulated
+  forbid_measured: false
