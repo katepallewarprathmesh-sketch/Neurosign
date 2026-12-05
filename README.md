@@ -1,117 +1,123 @@
 # NeuroSign
 
-Post-quantum signature verification for constrained RISC-V edge devices — and a
-gate that refuses to let a profile ship when it does not fit.
+Check whether a post-quantum signature scheme actually fits on a small
+RISC-V chip — before you ship it.
 
-The device side is a freestanding C verifier for **ML-DSA (FIPS 204)** and
-**LMS (RFC 8554)**. The developer side is a budget gate, a signed attestation, a
-tamper-evident ledger, and a dashboard.
+Small devices have very little flash, RAM and battery. Post-quantum signatures
+are much bigger and slower than the ones we use today, and it is easy to pick
+one that does not fit. NeuroSign measures what each scheme really costs, then
+compares that against the limits of your device and tells you pass or fail.
+
+It supports two schemes:
+
+| Scheme | Standard | Used for |
+|---|---|---|
+| ML-DSA | FIPS 204 | firmware and model signatures, the general-purpose choice |
+| LMS | RFC 8554 / SP 800-208 | firmware signing where a hash-based scheme is required |
 
 ---
 
-## What is actually true here
+## Contents
 
-Read this before quoting any number in this repository.
+- [How it works](#how-it-works)
+- [Requirements](#requirements)
+- [Install](#install)
+- [Quick start](#quick-start)
+- [Reading the output](#reading-the-output)
+- [What the numbers mean](#what-the-numbers-mean)
+- [Using it as a library](#using-it-as-a-library)
+- [Using it in CI](#using-it-in-ci)
+- [The ledger and dashboard](#the-ledger-and-dashboard)
+- [Real results](#real-results)
+- [Project layout](#project-layout)
+- [Limitations](#limitations)
+- [Licence](#licence)
 
-* **Nothing has run on silicon.** Every cost figure in `docs/` is tagged
-  `emulated` (instruction counts from a tracer) or `modeled` (energy from a
-  spreadsheet model). There is no `measured` row, and the test suite fails the
-  build if one appears without justification.
-* **The tracer is gated, not trusted.** `tests/harness/tracer_conformance.py`
-  runs an eight-check self-test on the target image before the benchmark will
-  emit a single number. It exists because the tracer had four defects that
-  produced plausible-looking wrong answers — see `docs/measurements.md`.
-* **The budget in `neurosign.yaml` is derived from measurement, not aspiration.**
-  v1 budgeted a 50 ms verify. The real accept-path cost of ML-DSA-44 at 16 MHz is
-  325 ms. v1 would have shipped a profile no algorithm can satisfy.
+---
 
-## Verified results
+## How it works
 
-Host test suite — **38 passed, 0 failed**:
+```
+        ┌──────────────┐     ┌──────────────┐     ┌──────────────┐
+        │  firmware    │────▶│   measure    │────▶│   compare    │
+        │  (RV32)      │     │  cost matrix │     │   vs budgets │
+        └──────────────┘     └──────────────┘     └──────┬───────┘
+              real C code          instructions,          │
+              for each scheme      RAM, flash, time     pass / fail
+                                                          │
+                                              ┌───────────┴───────────┐
+                                              │ sign it, log it, show │
+                                              └───────────────────────┘
+```
+
+1. **Build real firmware.** There is a small freestanding C verifier for each
+   scheme. It is compiled to RISC-V and contains no libc, no heap and no
+   secret keys — verification only.
+2. **Run it.** A RISC-V instruction tracer executes the image and counts what it
+   does: instructions, peak stack, static RAM, code size.
+3. **Compare.** Your device budgets live in `neurosign.yaml`. Anything over
+   budget is a failure. An organisation policy file can add rules such as "firmware
+   must use a hash-based scheme".
+4. **Record.** Results can be signed, written to an append-only ledger, emitted
+   as SARIF for pull requests, and shown on a static dashboard.
+
+## Requirements
+
+| Need | Why |
+|---|---|
+| Python 3.11 or newer | runs the tooling |
+| `pip` packages | see [Install](#install) |
+| Roughly 60 seconds | a full measurement run |
+| No hardware | everything runs on the host |
+
+You do **not** need a RISC-V toolchain, a board, or QEMU. The compiler ships as a
+pip package.
+
+## Install
 
 ```bash
-python3 tests/run_tests.py
+git clone https://github.com/katepallewarprathmesh-sketch/Neurosign.git
+cd Neurosign
+
+python3 -m pip install pyyaml pyelftools ziglang cryptography xoflib
 ```
 
-On-target self-test (`firmware/selftest/main.c`, 8 checks, run under the tracer):
+`ziglang` provides the RISC-V C compiler. `xoflib` is needed by the vendored
+ML-DSA reference code. For the database checks you also need PostgreSQL
+(`initdb`, `pg_ctl`, `psql`) on your PATH.
 
-```
-fails mask = 0x00, checks = 8, 483,335 instructions
-  sha256(abc) · shake128 empty · shake256 empty · shake128 400B ·
-  shake incremental · barrett mod q · ntt roundtrip · decompose
-```
+## Quick start
 
-Accept-path verification (`a0 = returns 1`, `a1 = 0xACCEC7` self-check word):
-
-| algorithm | instructions | peak stack | verdict |
-|---|---:|---:|---|
-| ML-DSA-44 | 5,203,683 | 1,676 B | accept |
-| ML-DSA-65 | 8,306,367 | 1,676 B | accept |
-| ML-DSA-87 | 13,442,454 | 1,676 B | accept |
-| LMS-SHA256-M32-H5 | 23,866,032 | 820 B | accept |
-| LMS-SHA256-M32-H10 | 29,850,010 | 820 B | accept |
-
-Host-side crypto is bit-exact against the reference implementations: RFC 8032
-Ed25519 vector 1, RFC 8554 Appendix F TC1 (Kc + root), FIPS 204 parameter
-whitelisting, and an exhaustive `decompose` sweep.
-
-Database schema — **13/13 checks** against real PostgreSQL 17
-(`tests/db_verify.sh`), plus applied live to Supabase.
-
-## Layout
-
-```
-firmware/common/        freestanding C: ML-DSA verify, SHAKE/SHA-256, LMS verify
-firmware/verify-mldsa/  -44/-65/-87 verify images
-firmware/verify-lms/    -h5/-h10 verify images + bundled vectors
-firmware/selftest/      on-target self-test (the tracer's gate)
-neurosign/crypto/       Python reference implementations + vendored dilithium-py
-neurosign/emulate/      RV32IMAC instruction tracer
-neurosign/bench.py      measurement + cost matrix
-neurosign/gate.py       the budget gate
-neurosign/dsse.py       signed attestations (DSSE / Ed25519)
-neurosign/ledger.py     append-only hash chain
-neurosign/sarif.py      SARIF 2.1.0 output
-neurosign/cli.py        command line
-action/                 GitHub Action wrapping the gate
-db/                     Supabase schema, RLS, chain verifier, audit notes
-web/                    ledger dashboard (static, no dependencies)
-docs/                   measurements, cost matrix, state
-```
-
-## Usage
+Three commands, about a minute:
 
 ```bash
-# 1. Is the tracer trustworthy?
+# 1. Check that the tracer is trustworthy (must pass before anything else)
 python3 -m neurosign.cli conformance
 
-# 2. Measure (takes ~1 min; refuses to run if step 1 fails)
+# 2. Measure every scheme
 python3 -m neurosign.cli benchmark
 
-# 3. Gate a device profile
+# 3. Compare against your device budgets
 python3 -m neurosign.cli gate
-
-# 4. Sign the result
-python3 -m neurosign.cli attest --artifact ota_firmware --alg ML-DSA-44 \
-    --key key.pem --out att.json
-python3 -m neurosign.cli verify-attest att.json --pubkey key.pub.pem
 ```
 
-`gate` exits `0` pass, `1` budget breach, `3` could not measure (never a pass).
-`--sarif out.sarif` produces annotations for a pull request; `action/action.yml`
-wires that into CI.
+Step 3 exits with `0` if everything fits, `1` if a budget is breached, and `3`
+if it could not measure. **There is no exit code for "probably fine".**
 
-Sample gate output (`neurosign gate --artifact ota_firmware`):
+Check one artefact at a time, and write SARIF for a pull request:
+
+```bash
+python3 -m neurosign.cli gate --artifact model_graph
+python3 -m neurosign.cli gate --artifact ota_firmware \
+    --policy policies/ota-firmware.yaml --sarif out.sarif
+```
+
+## Reading the output
 
 ```
 PASS ota_firmware / LMS-SHA256-M32-H10
   ok   verify_peak_ram                                   820 <=     40,960  [emulated]
-  ok   verify_working_ram_total                         2,419 <=     40,960  [emulated]
-  ok   signature_bytes                                  1,452 <=      2,420  [emulated]
-  ok   code_bytes_emitted                               3,274 <=  2,097,152  [emulated]
-  ok   radio_bytes_per_update_extra                     1,508 <=      4,096  [emulated]
   ok   verify_latency_ms                              1,865.6 <=    2,000.0  [emulated]
-  ok   battery_life_impact_pct                    1.251e-06 <=        0.5  [modeled]
   ok   policy_allowlist                                 yes    permitted  [vendor]
 
 FAIL ota_firmware / ML-DSA-44
@@ -120,48 +126,149 @@ FAIL ota_firmware / ML-DSA-44
          ML-DSA-44 not permitted for ota_firmware; allowed: LMS-SHA256-M32-H10
 ```
 
-## The gate
+Read each line as **`name  measured <= budget  [evidence]`**. The word in
+brackets is the honest provenance of the number:
 
-The point of the product. Three properties it holds deliberately:
+| Tag | Means |
+|---|---|
+| `emulated` | counted by running real firmware on the tracer |
+| `modeled` | calculated from a published energy figure, not measured |
+| `vendor` | taken from a datasheet or standard |
+| `measured` | from real silicon — **not used anywhere in this repository yet** |
 
-1. **Every dimension carries its own evidence tag**, so a reviewer can tell an
-   emulated number from a modeled one without opening another document.
-2. **A missing measurement fails closed.** No matrix row for an algorithm means
-   the gate fails with `measurement_present`, because "we could not measure it"
-   is not "it fits".
-3. **No budget is documentation.** `test_gate_enforces_every_budget` asserts that
-   every key under `budgets:` in `neurosign.yaml` is actually checked. A budget
-   nobody reads is worse than no budget, because it implies coverage.
+## What the numbers mean
 
-Energy is multiplied by the configured `events_per_day`, because a 100 µJ verify
-is irrelevant at 0.01 events/day and decisive at 1000/day. v1's
-`wake_energy_uj`-per-inference framing hid that.
+There are seven checks per artefact:
 
-## Cryptography
+| Check | Question it answers |
+|---|---|
+| `verify_peak_ram` | how much stack does one verification need? |
+| `verify_working_ram_total` | stack plus static RAM together |
+| `signature_bytes` | how big is the signature on the wire? |
+| `code_bytes_emitted` | how much flash does the verifier occupy? |
+| `radio_bytes_per_update_extra` | how much extra data does an OTA update carry? |
+| `verify_latency_ms` | how long does verification take? |
+| `battery_life_impact_pct` | what does that do to battery life, at your event rate? |
 
-No custom primitives. ML-DSA follows FIPS 204 with a parameter whitelist
-(`NS_PARAM_SETS`) that rejects non-standard `(k, l, τ, ω, γ1, γ2, η)` tuples
-unless explicitly overridden; the Python side vendors `dilithium-py`. LMS follows
-RFC 8554 with the correct tree-height typecodes (5, 6, 7, 8, 9 — **not** 5, 10,
-15, 20, 25), verified against Appendix F TC1.
+Energy is scaled by `events_per_day` from your config, because the same
+verification cost is irrelevant at one event a day and decisive at a thousand.
 
-The verifier is freestanding: no libc, no heap, no libcalls (64-bit reduction
-uses Barrett arithmetic rather than pulling in `__moddi3`).
+Two rules the tool follows, both deliberate:
 
-## Known limitations
+- **A missing measurement is a failure, not a pass.** If a scheme was never
+  measured, the gate fails with `measurement_present`. "We could not measure it"
+  is not "it fits".
+- **Every budget must be enforced.** A test asserts that every key under
+  `budgets:` is actually checked. A budget nobody reads is worse than none,
+  because it implies coverage that does not exist.
 
-* `verify_working_ram_total` compares stack + static against one budget. A real
-  linker script may place static arrays in a memory the verifier cannot use.
-* The verifier is **not re-entrant** — working polynomials are `static`.
-  Deliberate for a single-shot boot/OTA check; wrong for concurrent use.
-* The energy model (`energy/generic-rv32.yaml`) is a spreadsheet, not a
-  measurement. Treat the µJ figures as order-of-magnitude.
-* LMS is stateful on the signing side; this project only verifies.
-* The Vercel deployment is behind Vercel Authentication (project
-  `ssoProtection`), so the public URL prompts for a Vercel login. The page
-  itself is static and dependency-free and works when served from `web/`.
+## Using it as a library
+
+```python
+import neurosign as ns
+
+r = ns.verify("44")          # build and run the ML-DSA-44 verifier
+print(r.describe())          # accept, 5,203,683 instructions, 1,676 B peak stack
+
+matrix = ns.measure("sim-rv32")   # every scheme; refuses if the tracer is untrusted
+verdict = ns.gate()               # compare against neurosign.yaml
+print(verdict.ok, [f.dimension for f in verdict.failures])
+```
+
+Only the top-level package is public API: `verify`, `measure`, `benchmark`,
+`gate`, `Ledger`. Everything below it is internal and may move.
+
+## Using it in CI
+
+`action/action.yml` wraps the gate for GitHub Actions. It runs the measurement,
+evaluates the policy, and uploads SARIF so failures appear as annotations on the
+pull request instead of as a red X with no explanation.
+
+## The ledger and dashboard
+
+Each result can be signed (DSSE / Ed25519) and appended to a hash-chained
+ledger. Editing or deleting any entry breaks the chain, and a verifier reports
+the first entry where it breaks.
+
+- `db/schema.sql` — tables, row-level security, append-only triggers, chain verifier
+- `neurosign/cli.py attest`, `verify-attest`, `ledger` — sign and check locally
+- `web/` — a static, dependency-free dashboard for reading the ledger
+
+The dashboard is built, not committed: `web/tools/build.py` injects the project
+URL and publishable key from environment variables. Committing build output would
+let the deployed page drift from its template.
+
+## Real results
+
+Measured accept path, 16 MHz RV32IMAC, all `emulated`:
+
+| Scheme | Instructions | Peak stack | Static RAM | Code | Latency |
+|---|---:|---:|---:|---:|---:|
+| ML-DSA-44 | 5,203,683 | 1,676 B | 28,848 B | 9,362 B | 325 ms |
+| ML-DSA-65 | 8,306,367 | 1,676 B | 30,376 B | 9,372 B | 519 ms |
+| ML-DSA-87 | 13,442,454 | 1,676 B | 32,336 B | 9,384 B | 840 ms |
+| LMS-SHA256-M32-H5 | 23,866,032 | 820 B | 1,439 B | 3,274 B | 1,492 ms |
+| LMS-SHA256-M32-H10 | 29,850,010 | 820 B | 1,599 B | 3,274 B | 1,866 ms |
+
+The interesting part is the trade-off, which is a decision rather than a
+finding:
+
+- **ML-DSA-44** fits every resource budget comfortably and takes 325 ms — but
+  it is not hash-based.
+- **LMS-SHA256-M32-H10** satisfies a hash-based firmware policy — but costs
+  1,866 ms, needs 29.9 million instructions, and is stateful on the signing side.
+
+Under `policies/ota-firmware.yaml`, ML-DSA-44 is denied for OTA firmware for that
+reason alone. Both results are reported; neither is recommended by the tool.
+
+Test status: **38 passed, 0 failed** (`python3 tests/run_tests.py`), and
+**13 of 13** database checks (`bash tests/db_verify.sh`).
+
+The test suite counts only checks it actually enforces. Four of these once
+returned a `(passed, detail)` tuple to a `main()` that ignored it, so they printed
+nothing and could never fail the run. Wiring them up immediately exposed a real
+bug: the gate rejected an unmeasured algorithm but recorded the rejection in
+`findings` while leaving `failures` empty, so anything reading the failure list
+saw "no problems" on the one path where the gate refuses to proceed.
+
+## Project layout
+
+```
+firmware/          freestanding C verifiers and the on-target self-test
+neurosign/         Python: measurement, gate, signing, ledger, CLI
+neurosign/toolchain.py   the only place the RISC-V build command lives
+neurosign/emulate/       RV32 tracer, behind a small facade
+action/            GitHub Action
+db/                PostgreSQL / Supabase schema and checks
+web/               ledger dashboard
+docs/              measurements, cost matrix, current state
+energy/            energy model inputs
+neurosign.yaml     device budgets
+policies/          organisation policy files
+tests/             test suite and database checks
+```
+
+## Limitations
+
+Read these before trusting a number:
+
+- **Nothing has run on silicon.** Every figure is `emulated` or `modeled`. The
+  test suite fails if a `measured` tag appears without justification.
+- **The energy model is a spreadsheet**, not a measurement. Treat microjoule
+  figures as order-of-magnitude.
+- **The tracer is gated, not trusted.** It had four defects that produced
+  plausible-looking wrong answers, which is why the conformance test runs before
+  every measurement and why no number is emitted without it.
+- **`verify_working_ram_total`** compares stack plus static against one budget.
+  A real linker script may put those arrays somewhere the verifier cannot use.
+- **The verifier is not re-entrant.** Working polynomials are `static`. Fine for
+  a single boot or OTA check, wrong for concurrent use.
+- **LMS is stateful** on the signing side. This project only verifies.
+- **The old 50 ms budget was wrong.** It came from an unmeasured assumption; the
+  real ML-DSA-44 cost is 325 ms. Budgets in `neurosign.yaml` now come from
+  measurement.
 
 ## Licence
 
-Vendored `dilithium_py/` retains its original licence. Everything else: see
-`LICENSE`.
+Apache-2.0, see `LICENSE`. The vendored `dilithium_py/` keeps its original
+licence.

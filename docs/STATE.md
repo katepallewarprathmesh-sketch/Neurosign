@@ -1,6 +1,6 @@
 # State
 
-Last updated: 2026-12-05. **37 host tests pass. Database schema verified 13/13
+Last updated: 2026-12-05. **38 host tests pass. Database schema verified 13/13
 against real PostgreSQL 17 and applied live to Supabase.**
 
 ## What changed, and why it matters

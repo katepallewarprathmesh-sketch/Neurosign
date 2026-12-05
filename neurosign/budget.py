@@ -124,11 +124,17 @@ def evaluate(matrix: dict, config: dict, *, alg: str, artifact: str,
 
     if row is None:
         # Fail closed. An unmeasured algorithm has not passed anything.
-        return GateResult(ok=False, findings=[Finding(
+        #
+        # The finding must also appear in `failures`, not only in `findings`.
+        # An earlier version returned it with `failures=[]`, which made
+        # `result.failures` -- the list the public API returns and the CLI
+        # renders -- empty for a hard rejection. Callers that read `failures`
+        # saw "no problems" on the one path where the gate refuses to proceed.
+        missing = Finding(
             dimension="measurement_present", value=0, budget=1, unit="",
             tag=Tag.MODELED, ok=False, artifact=f"{artifact}/{alg}",
-            note=f"no cost-matrix row for {alg}; run `neurosign benchmark`")],
-            failures=[])
+            note=f"no cost-matrix row for {alg}; run `neurosign benchmark`")
+        return GateResult(ok=False, findings=[missing], failures=[missing])
 
     def check(dim: str, key: str, budget_key: str, unit: str = "B",
               scale: float = 1.0) -> None:

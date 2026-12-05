@@ -67,12 +67,15 @@ def main() -> int:
         build_selftest(elf)
         res = run_elf(str(elf), max_instr=500_000_000)
 
-    if res.reason != "ecall":
+    if res.crashed:
         print(f"FAIL tracer did not reach ecall (reason={res.reason}, "
               f"traps={res.traps})")
         return 1
 
-    fails, nrun = res.exit_code, res.aux
+    # exit_code is `a0`, the fail mask: zero means every check passed. The
+    # self-check word is `a1`; it proves the checks actually ran rather than
+    # being folded away by the optimiser.
+    fails, nrun = res.return_code, res.self_check_word
     print(f"on-target self-test: {nrun} checks, fails mask 0x{fails:02x}, "
           f"{res.instructions:,} instructions")
     ok = True

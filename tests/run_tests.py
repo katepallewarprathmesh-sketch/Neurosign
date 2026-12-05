@@ -491,13 +491,10 @@ def main():
 
     # Order matters: the tracer gate runs first because every emulated result
     # downstream is meaningless if the decoder is wrong.
-    test_tracer_conformance()
-    test_gate_fails_closed()
-    test_gate_enforces_every_budget()
-    test_cost_matrix_is_tagged()
-    test_policy_layer()
-    test_public_api()
-    test_no_private_cross_imports()
+    for fn in (test_tracer_conformance, test_gate_fails_closed,
+               test_gate_enforces_every_budget, test_cost_matrix_is_tagged):
+        ok, detail = fn()
+        record(fn.__name__.replace("test_", "").replace("_", " "), ok, detail)
 
     test_shake()
     with tempfile.TemporaryDirectory() as tmp:

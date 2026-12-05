@@ -57,6 +57,16 @@ class RunResult:
         """Verified *and* the firmware confirms it ran the full path."""
         return self.accepted and self.self_check_word == self.ACCEPT_SELF_CHECK
 
+    @property
+    def crashed(self) -> bool:
+        """True if the run stopped for any reason other than a clean `ecall`.
+
+        A crash and a rejection are easy to confuse: both leave `return_code` at
+        a non-success value. Only the `ecall` reason means the firmware actually
+        finished and reported a verdict.
+        """
+        return self.reason != "ecall"
+
     def describe(self) -> str:
         verdict = "accept" if self.accepted else "REJECT"
         return (f"{verdict}, {self.instructions:,} instructions, "
