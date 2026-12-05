@@ -1,6 +1,6 @@
 /* Keccak-f[1600] + SHAKE-256, freestanding (FIPS 202).
  *
- * Written as portable C with 64-bit lanes — exactly what a CV32E40P-class
+ * Written as portable C with 64-bit lanes, exactly what a CV32E40P-class
  * part runs (32-bit registers, so each lane costs 2 register ops). We
  * deliberately do NOT hand-optimise: the instruction count this produces is
  * representative of a portable implementation, which keeps the energy model

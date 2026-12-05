@@ -313,7 +313,7 @@ class RV32:
                     wr(rd, v)
                 elif op == 10:  # FENCE
                     pass
-                elif op == 11:  # ECALL / EBREAK — toy exit ABI: a0 = status
+                elif op == 11:  # ECALL / EBREAK, toy exit ABI: a0 = status
                     res.exit_code = x[10] & 0xFF
                     res.aux = x[11] & 0xFFFFFFFF
                     res.reason = "ecall"
@@ -378,7 +378,7 @@ class RV32:
         return a if b == 0 else a % b
 
     # ------------------------------------------------------------------ #
-    # decoders — return (op, length, ...)
+    # decoders, return (op, length, ...)
     # ------------------------------------------------------------------ #
     def _decode(self, pc: int) -> tuple:
         if not self._in(pc, 4):

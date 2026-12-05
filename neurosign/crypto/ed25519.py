@@ -1,8 +1,8 @@
-"""Ed25519 baseline (RFC 8032) — pure Python, ~120 lines.
+"""Ed25519 baseline (RFC 8032), pure Python, ~120 lines.
 
 Included *only* so the gate can report the honest cost delta between classical
 and post-quantum signing on the same device profile. It is a baseline row in
-the matrix and a soft deprecation warning under NIST IR 8547 — never a
+the matrix and a soft deprecation warning under NIST IR 8547, never a
 recommended production choice by NeuroSign.
 """
 from __future__ import annotations

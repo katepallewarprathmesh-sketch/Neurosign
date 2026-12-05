@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "neurosign"
+version = "2.0.0"
+description = "Check whether a post-quantum signature fits on a constrained RISC-V device"
+readme = "README.md"
+requires-python = ">=3.11"
+license = {file = "LICENSE"}
+dependencies = [
+    "pyyaml>=6",
+    "pyelftools>=0.30",
+    "ziglang>=0.13",
+    "cryptography>=42",
+    "xoflib>=0.1",
+]
+
+[project.scripts]
+neurosign = "neurosign.cli:main"
+
+[tool.setuptools]
+packages = ["neurosign", "neurosign.crypto", "neurosign.emulate"]
+
+[tool.setuptools.package-data]
+"neurosign.crypto" = ["_vendor/**/*.py"]

@@ -1,8 +1,8 @@
 """Algorithm registry + honest size/standard metadata.
 
 Every number in this table is either:
-  * ``vendor``  — published by the standard / the TLA+ spec (FIPS 204, SP 800-208, RFC 8032)
-  * ``measured``— computed by neurosign at runtime (see ``sizes()``)
+  * ``vendor`` , published by the standard / the TLA+ spec (FIPS 204, SP 800-208, RFC 8032)
+  * ``measured``- computed by neurosign at runtime (see ``sizes()``)
 Nothing here is presented as an energy number; energy lives in ``energy/``.
 """
 from __future__ import annotations
@@ -96,7 +96,7 @@ REGISTRY: dict[str, Alg] = {
     "SLH-DSA-192s": Alg(
         name="SLH-DSA-192s", family="hash", sig_bytes=16224, pk_bytes=48,
         standard="FIPS 205", nist_status="final (2024-08-13)",
-        notes="Offline root anchor only — signature size makes it unusable per-OTA.",
+        notes="Offline root anchor only, signature size makes it unusable per-OTA.",
     ),
     "Ed25519": Alg(
         name="Ed25519", family="classical", sig_bytes=64, pk_bytes=32,
@@ -132,7 +132,7 @@ PROFILES: dict[str, dict] = {
         "quantum_safe_required": True,
     },
     "legacy-baseline": {
-        "description": "Pre-transition image. Ed25519 only — exists to be measured, not shipped.",
+        "description": "Pre-transition image. Ed25519 only, exists to be measured, not shipped.",
         "ota_firmware": ["Ed25519"],
         "model_graph": ["Ed25519"],
         "root_anchor": ["SLH-DSA-192s"],

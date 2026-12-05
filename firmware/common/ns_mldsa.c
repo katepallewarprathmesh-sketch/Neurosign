@@ -463,7 +463,7 @@ int ns_mldsa_verify(const uint8_t *pk, const uint8_t *msg, size_t mlen,
     if (olen != (gamma2 == (NS_Q - 1) / 88 ? NS_W1_BYTES : 128u)) return 0;
   }
 
-  /* c2 = H(mu || w1pack) — must equal c_tilde */
+  /* c2 = H(mu || w1pack), must equal c_tilde */
   ns_shake_init(&st);
   ns_shake_absorb(&st, mu, 64);
   ns_shake_absorb(&st, w1pack, w1len);

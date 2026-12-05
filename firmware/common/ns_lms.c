@@ -2,7 +2,7 @@
  *
  * LMS verify is a pure hash-tree walk: ~h SHA-256 compressions for the auth
  * path plus one leaf computation. That is precisely why it is interesting on a
- * 400 uW part — the cost is *tunable* and independently measurable, unlike a
+ * 400 uW part, the cost is *tunable* and independently measurable, unlike a
  * lattice verify whose cost is fixed by the parameter set.
  */
 #include "ns_crypto.h"

@@ -1,4 +1,4 @@
-"""Vendored ML-DSA (FIPS 204) — NOT hand-written.
+"""Vendored ML-DSA (FIPS 204), NOT hand-written.
 
 NeuroSign does not implement lattice crypto itself (implementation-plan RV-04:
 "the highest-risk code is custom"). This package vendors `dilithium-py`

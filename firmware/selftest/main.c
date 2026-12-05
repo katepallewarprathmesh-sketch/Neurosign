@@ -51,7 +51,7 @@ void __start(void) {
    * observed, with nrun == 0. */
   (void)seed;
 
-  /* 0: SHA-256("abc") — exercises the whole compression function */
+  /* 0: SHA-256("abc"), exercises the whole compression function */
   ns_sha256_init(&sh);
   in[0] = (uint8_t)('a' + seed); in[1] = (uint8_t)('b' + seed);
   in[2] = (uint8_t)('c' + seed);

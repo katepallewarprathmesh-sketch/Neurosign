@@ -3,7 +3,7 @@
 Why LMS is first-class here
 ---------------------------
 The v1.1 review (RV-02) is right: LMS is named for firmware signing in the
-CNSA 2.0 profile and its verification cost is a *hash-tree walk* — tunable,
+CNSA 2.0 profile and its verification cost is a *hash-tree walk*, tunable,
 simple, and cheap in working memory. On a 400 uW part that matters more than
 lattice-verify speed.
 
@@ -34,7 +34,7 @@ D_LEAF = b"\x82\x82"
 D_INTR = b"\x83\x83"
 
 LMOTS_SHA256_N32_W8 = 4
-LMOTS_W8 = (8, 34, 0)                      # (w, p, ls) — RFC 8554 Table 1
+LMOTS_W8 = (8, 34, 0)                      # (w, p, ls), RFC 8554 Table 1
 # RFC 8554 Section 5.1 typecodes. Deliberately NOT the heights: the typecodes
 # are contiguous from 5, so H10 is type 6. Assuming H10 == 10 silently rejects
 # every H10 signature.
@@ -77,7 +77,7 @@ def _Q(I: bytes, q: int, C: bytes, message: bytes) -> bytes:
 # verification
 # --------------------------------------------------------------------------- #
 def verify_detailed(pk_raw: bytes, message: bytes, sig: bytes) -> tuple[bool, str]:
-    """Verify an LMS signature. Returns (ok, reason) — reason is audit-usable."""
+    """Verify an LMS signature. Returns (ok, reason), reason is audit-usable."""
     if len(pk_raw) != PK_LEN:
         return False, "malformed public key length"
     lms_type = int.from_bytes(pk_raw[:4], "big")
@@ -235,7 +235,7 @@ class PrivateKey:
         if self.next_q >= 2**self.h:
             raise RuntimeError(
                 f"LMS key exhausted (q={self.next_q}, 2^h={2**self.h}). "
-                "Rotate the key — leaf reuse is a total break."
+                "Rotate the key, leaf reuse is a total break."
             )
         q = self.next_q
         sig = (

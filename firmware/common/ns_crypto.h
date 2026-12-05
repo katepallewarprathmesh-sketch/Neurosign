@@ -32,10 +32,10 @@ int ns_mldsa_verify(const uint8_t *pk, const uint8_t *msg, size_t mlen,
                     int omega, int32_t gamma1, int32_t gamma2, int ct_bytes,
                     int wide_z, int eta);
 
-/* CRC32 (IEEE, reflected) — cheap integrity pre-check before the lattice work */
+/* CRC32 (IEEE, reflected), cheap integrity pre-check before the lattice work */
 uint32_t ns_crc32(const uint8_t *buf, size_t len);
 
-/* SHA-256 (FIPS 180-4) — LMS leaf/internal node hash */
+/* SHA-256 (FIPS 180-4), LMS leaf/internal node hash */
 typedef struct { uint32_t h[8]; uint64_t bits; uint8_t buf[64]; unsigned int n; } ns_sha256;
 void ns_sha256_init(ns_sha256 *s);
 void ns_sha256_update(ns_sha256 *s, const uint8_t *in, size_t len);

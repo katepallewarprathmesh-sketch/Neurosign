@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>NeuroSign — signing ledger</title>
+<title>NeuroSign, signing ledger</title>
 <style>
   :root {
     --bg: #0b0d10;
@@ -73,7 +73,7 @@
 </head>
 <body>
 <header>
-  <h1>NeuroSign <span>— signing ledger</span></h1>
+  <h1>NeuroSign <span>- signing ledger</span></h1>
   <div class="spacer"></div>
   <div class="muted mono" id="target"></div>
 </header>
@@ -122,7 +122,7 @@ async function api(path) {
 }
 
 function fmtBytes(n) {
-  if (n === null || n === undefined) return "—";
+  if (n === null || n === undefined) return "-";
   if (n >= 1 << 20) return (n / (1 << 20)).toFixed(1) + " MiB";
   if (n >= 1 << 10) return (n / (1 << 10)).toFixed(1) + " KiB";
   return Math.round(n) + " B";
@@ -135,7 +135,7 @@ const fmtVal = (v, unit) =>
 function renderCards(entries) {
   const passes = entries.filter(e => e.verdict === "pass").length;
   const algs = new Set(entries.map(e => e.algorithm));
-  const head = entries.length ? entries[0].hash_prefix : "—";
+  const head = entries.length ? entries[0].hash_prefix : "-";
   $("cards").innerHTML = `
     <div class="card"><div class="k">entries</div>
       <div class="v">${entries.length}</div>
@@ -148,7 +148,7 @@ function renderCards(entries) {
       <div class="sub">${esc([...algs].join(", "))}</div></div>
     <div class="card"><div class="k">chain head</div>
       <div class="v mono" style="font-size:15px">${esc(head)}…</div>
-      <div class="sub">seq ${entries.length ? entries[0].seq : "—"}</div></div>`;
+      <div class="sub">seq ${entries.length ? entries[0].seq : "-"}</div></div>`;
 }
 
 function renderRows(entries) {
@@ -227,10 +227,10 @@ async function main() {
     const s = $("status");
     if (chain.ok === true) {
       s.className = "banner ok";
-      s.textContent = `Chain verified — ${chain.detail}`;
+      s.textContent = `Chain verified, ${chain.detail}`;
     } else if (chain.ok === false) {
       s.className = "banner bad";
-      s.textContent = `CHAIN INTEGRITY FAILURE at seq ${chain.bad} — ${chain.detail}`;
+      s.textContent = `CHAIN INTEGRITY FAILURE at seq ${chain.bad}, ${chain.detail}`;
     } else {
       s.className = "banner info";
       s.textContent = `Connected. ${entries.length} entries. Integrity check unavailable: ${chain.detail}`;
