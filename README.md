@@ -73,7 +73,9 @@ measure. There is no exit code for "probably fine".
 
 ## How it works
 
-![NeuroSign architecture](assets/architecture.svg)
+<p align="center">
+  <img src="assets/architecture.png" alt="NeuroSign architecture: inputs are a device profile, an optional org policy and a candidate artifact. These are built into real RV32 firmware, measured by an instruction tracer, and turned into a cost matrix. Seven checks evaluate that against the profile and produce a pass, a fail, or a could-not-measure verdict. Verdicts leave as SARIF, a signed DSSE attestation, an append-only ledger entry, or a JSON and CSV matrix." width="100%">
+</p>
 
 1. **Build.** A small freestanding C verifier is compiled for RISC-V. No libc, no
    heap, no keys. Verify only.
@@ -176,4 +178,4 @@ python3 tests/run_tests.py
 
 - [LICENSE](LICENSE), Apache 2.0
 - `docs/verify-cost-matrix.md`, the full cost matrix with every evidence tag
-- `assets/architecture.svg`, the diagram above
+- `assets/architecture.svg`, the editable source of the diagram above
