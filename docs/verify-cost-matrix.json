@@ -313,5 +313,6 @@
       }
     }
   ],
+  "schema_version": 2,
   "target": "see energy/<target>.yaml"
 }

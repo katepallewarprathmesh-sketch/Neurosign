@@ -20,6 +20,7 @@ import tempfile
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
+from .budget import MATRIX_SCHEMA_VERSION
 from .evidence import Quantity, Range, Tag
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -424,6 +425,10 @@ def write_reports(result: MeasurementResult, outdir: "Path | str") -> tuple[Path
     md_path.write_text("\n".join(md) + "\n")
 
     (outdir / "verify-cost-matrix.json").write_text(json.dumps({
+        # A matrix written by an older or newer bench must not be trusted by a
+        # gate that expects this shape. Without a stamp, a stale file silently
+        # yields a verdict on dimensions that were never measured.
+        "schema_version": MATRIX_SCHEMA_VERSION,
         "target": "see energy/<target>.yaml",
         "rows": [r.to_dict() for r in result.rows],
         "raw": result.raw,

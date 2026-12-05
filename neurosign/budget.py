@@ -276,9 +276,22 @@ def alternatives(matrix: dict, config: dict, *, artifact: str,
     return good
 
 
+MATRIX_SCHEMA_VERSION = 2
+
+
 def load_matrix(path: Path) -> dict:
+    """Load a cost matrix, refusing one this version cannot interpret."""
     import json
-    return json.loads(Path(path).read_text())
+
+    data = json.loads(Path(path).read_text())
+    got = data.get("schema_version")
+    if got != MATRIX_SCHEMA_VERSION:
+        raise ValueError(
+            f"{path}: cost matrix schema_version {got!r}, this gate expects "
+            f"{MATRIX_SCHEMA_VERSION}. Re-run `neurosign benchmark`.")
+    if not data.get("rows"):
+        raise ValueError(f"{path}: cost matrix has no rows")
+    return data
 
 
 def load_config(path: Path) -> dict:

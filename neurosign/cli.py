@@ -59,12 +59,31 @@ def cmd_conformance(args: argparse.Namespace) -> int:
     return tracer_conformance.main()
 
 
+def _resolve_energy(args: argparse.Namespace) -> Path | None:
+    """Pick the energy model that matches the device profile.
+
+    Passing --config used to silently leave the model unset, which made the gate
+    skip latency and energy entirely and report a pass on the dimensions it had
+    not checked. Deriving it from the profile's `device:` key means a profile can
+    never be gated against the wrong clock by omission.
+    """
+    if args.energy:
+        return Path(args.energy)
+    config = gate.load_config(Path(args.config))
+    device = config.get("device")
+    if not device:
+        return None
+    candidate = Path(args.config).parent / "energy" / f"{device}.yaml"
+    return candidate if candidate.is_file() else None
+
+
 def _load(args: argparse.Namespace):
     matrix = gate.load_matrix(Path(args.matrix))
     config = gate.load_config(Path(args.config))
     em = None
-    if args.energy:
-        em = gate.load_config(Path(args.energy))
+    energy_path = _resolve_energy(args)
+    if energy_path is not None:
+        em = gate.load_config(energy_path)
     pol = None
     if getattr(args, "policy", None):
         pol = gate.load_config(Path(args.policy))

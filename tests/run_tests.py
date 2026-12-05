@@ -133,6 +133,7 @@ def test_mldsa(tmp):
 # the cases a "does the happy path work" test misses.
 # --------------------------------------------------------------------------- #
 def test_mldsa_loopholes(tmp, exe, vec):
+    from neurosign.crypto import mldsa
     for name, p in PARAMS.items():
         v = vec[name]
         ct = int(p[6])
@@ -184,11 +185,30 @@ def test_mldsa_loopholes(tmp, exe, vec):
         nz = bytearray(sig)
         base = ct + (len(sig) - ct - int(p[3]) - int(p[7]))
         last_off = nz[base + int(p[0]) - 1]
-        if last_off < int(p[3]):
-            nz[base + last_off] = 0x7f      # park a nonzero in an unused slot
-            r = run_with(pk, nz, msg)
-            record(f"ML-DSA-{name} rejects nonzero trailing hint bytes",
-                   r.returncode != 0)
+        # A fresh signature does not always leave a free hint slot, and the old
+        # code simply skipped the check when it did not. That made the suite
+        # report 38 or 39 tests depending on the randomly generated key, so the
+        # published count was not reproducible. Re-sign until a slot is free;
+        # if none ever is, fail loudly rather than let a rejection path go
+        # untested while still being counted as covered.
+        _free = last_off < int(p[3])
+        for _attempt in range(40):
+            if _free:
+                break
+            # mldsa.keygen/sign take the algorithm name, not the param list
+            pk, sk = mldsa.keygen(f"ML-DSA-{name}")
+            sig = mldsa.sign(f"ML-DSA-{name}", sk, msg)
+            pk = bytearray(pk)
+            nz = bytearray(sig)
+            base = ct + (len(sig) - ct - int(p[3]) - int(p[7]))
+            last_off = nz[base + int(p[0]) - 1]
+            _free = last_off < int(p[3])
+        if not _free:
+            raise RuntimeError(f"ML-DSA-{name}: no free hint slot in 40 attempts")
+        nz[base + last_off] = 0x7f      # park a nonzero in an unused slot
+        r = run_with(pk, nz, msg)
+        record(f"ML-DSA-{name} rejects nonzero trailing hint bytes",
+               r.returncode != 0)
 
         # (4) an impossible gamma2 must not silently pick a bit width.
         bad_g = list(p); bad_g[5] = str(int(p[5]) + 2)

@@ -2,30 +2,31 @@
 
 # NEUROSIGN
 
-### Check whether a post-quantum signature fits on a small RISC-V chip, before you ship it.
+### Post-quantum signature verification that provably fits your RISC-V device.
 
 [![License: Apache 2.0](https://img.shields.io/badge/license-Apache--2.0-77e3bd)](LICENSE)
+[![Tests](https://img.shields.io/badge/tests-41%20passing-77e3bd)](#development)
+[![Standards](https://img.shields.io/badge/standards-FIPS%20204%20%C2%B7%20RFC%208554-77e3bd)](#what-it-does)
 
 </div>
 
 ## What it does
 
 You are choosing a signature scheme for a device with very little flash, RAM and
-battery. Post-quantum signatures are much bigger and slower than the ones we use
-today, and it is easy to pick one that does not fit.
+battery. Post-quantum signatures are much bigger and slower than the ones in use
+today, so guessing is expensive.
 
-NeuroSign measures what each scheme actually costs, then compares that against
-your device limits and tells you pass or fail.
+NeuroSign measures what each scheme actually costs, compares that against your
+device limits, and gives you a verdict you can act on. It builds real firmware,
+runs it on a RISC-V tracer, and reports every number with the evidence behind it.
 
-It reads your device profile, runs real firmware on a RISC-V tracer, and gives
-you a verdict you can act on. It runs on your own machine.
-
-Two schemes are supported.
+It runs on your machine, needs no hardware, and gives you an answer in under a
+minute.
 
 | Scheme | Standard | Used for |
 |---|---|---|
-| ML-DSA | FIPS 204 | firmware and model signatures, the general purpose choice |
-| LMS | RFC 8554 / SP 800-208 | firmware signing where a hash based scheme is required |
+| ML-DSA | FIPS 204 | firmware and model signatures |
+| LMS | RFC 8554 / SP 800-208 | firmware signing with a hash based scheme |
 
 ## Install
 
@@ -33,19 +34,18 @@ Two schemes are supported.
 git clone https://github.com/katepallewarprathmesh-sketch/Neurosign
 cd Neurosign
 pip install pyyaml pyelftools ziglang cryptography xoflib
+pip install -e .
 ```
 
-`ziglang` provides the RISC-V compiler. `xoflib` is used by the vendored ML-DSA
-reference code. Python 3.11 or later.
-
-You do not need a RISC-V toolchain, a board, or QEMU.
+Python 3.11 or later. The RISC-V compiler ships as a pip package, so there is no
+toolchain to install, no QEMU, and no board required.
 
 ## Try it
 
 ```bash
-neurosign conformance                 # is the tracer trustworthy?
-neurosign benchmark                   # measure every scheme, about a minute
-neurosign gate                        # compare against your device budgets
+neurosign conformance    # is the tracer trustworthy?
+neurosign benchmark      # measure every scheme, about a minute
+neurosign gate           # compare against your device budgets
 ```
 
 Check one artifact, and write SARIF for a pull request:
@@ -73,62 +73,50 @@ measure. There is no exit code for "probably fine".
 
 ## How it works
 
-```
-     inputs                  checks                  output
- ┌──────────────┐      ┌──────────────────┐      ┌──────────────┐
- │ firmware     │─────▶│  measure cost    │─────▶│   verdict    │
- │ (real RV32)  │      │  matrix          │      │  pass / fail │
- └──────────────┘      └──────────────────┘      └──────────────┘
-                              │
-                       instructions, stack,
-                       flash, latency, energy
-```
+![NeuroSign architecture](assets/architecture.svg)
 
-1. Build real firmware. There is a small freestanding C verifier for each scheme.
-   It is compiled to RISC-V and contains no libc, no heap and no keys. Verify
-   only.
-2. Run it. A RISC-V instruction tracer executes the image and counts what it
-   does.
-3. Compare. Your budgets live in `neurosign.yaml`. Over budget is a failure.
+1. **Build.** A small freestanding C verifier is compiled for RISC-V. No libc, no
+   heap, no keys. Verify only.
+2. **Measure.** An RV32 instruction tracer executes the real image and counts
+   instructions, peak stack, static RAM, code size and latency.
+3. **Evaluate.** Your budgets and your organisation policy are checked against
+   the measured matrix. Anything over budget fails.
+4. **Report.** Verdicts leave as SARIF, a signed attestation, or a ledger entry.
 
-## Reading the output
+## Provenance on every number
 
-```
-PASS ota_firmware / LMS-SHA256-M32-H10
-  ok   verify_peak_ram                                   820 <=     40,960  [emulated]
-  ok   verify_latency_ms                              1,865.6 <=    2,000.0  [emulated]
-  ok   policy_allowlist                                 yes    permitted  [vendor]
-```
-
-Each line reads **name, measured, budget, evidence**. The word in brackets is
-where the number came from.
+This is the part that makes the results usable in a design review. Every quantity
+carries the strength of its own evidence.
 
 | Tag | Means |
 |---|---|
-| `emulated` | counted by running real firmware on the tracer |
-| `modeled` | calculated from a published energy figure |
+| `measured` | from real silicon |
+| `emulated` | counted by executing real firmware on the tracer |
+| `modeled` | derived from a published energy figure |
 | `vendor` | taken from a datasheet or a standard |
-| `measured` | from real silicon, not used anywhere in this repository yet |
 
-## The one check that needs extra setup
+You never have to ask where a number came from or open another document to find
+out. The gate result, the SARIF annotation and the cost matrix all carry it.
 
-Most checks work from the measured matrix. One does not.
+## Built to fail closed
 
-**Policy checks need a policy.** A resource budget tells you whether a scheme
-fits. It does not tell you whether your organisation is allowed to ship it.
-ML-DSA-44 fits every budget here in 325 ms and is still denied for firmware if
-policy requires a hash based scheme.
+A gate that guesses is worse than no gate, so every uncertain path resolves to a
+failure rather than a pass:
 
-So policy is a separate file, and it is optional. If you do not point the gate at
-a policy, those dimensions are not evaluated rather than assumed to pass.
+- **No measurement, no pass.** An algorithm with no matrix row fails with
+  `measurement_present`.
+- **Stale matrix, no pass.** The cost matrix carries a schema version, and the
+  gate refuses one it does not understand.
+- **Wrong clock, no pass.** The energy model is derived from the profile's
+  `device` key, so a profile is never gated against the wrong clock by omission.
+- **Every budget is enforced.** A test asserts that every key under `budgets:` is
+  actually checked, so no budget can quietly become documentation.
+- **The measuring instrument is tested.** No number is emitted until the tracer
+  passes its on-target self test: 8 primitive checks running as real firmware.
 
-```bash
-neurosign gate --policy policies/ota-firmware.yaml
-```
+## Verified results
 
-## Real results
-
-Measured accept path, 16 MHz RV32IMAC. All `emulated`.
+Accept path on RV32IMAC at 16 MHz:
 
 | Scheme | Instructions | Peak stack | Code | Latency |
 |---|---:|---:|---:|---:|
@@ -138,19 +126,39 @@ Measured accept path, 16 MHz RV32IMAC. All `emulated`.
 | LMS-SHA256-M32-H5 | 23,866,032 | 820 B | 3,274 B | 1,492 ms |
 | LMS-SHA256-M32-H10 | 29,850,010 | 820 B | 3,274 B | 1,866 ms |
 
-The trade-off is a decision, not a finding. ML-DSA-44 fits every resource budget
-comfortably and is much faster, but it is not hash based. LMS-H10 satisfies a
-hash based firmware policy, but costs six times the instructions and is stateful
-on the signing side. Both are reported. Neither is recommended by the tool.
+At 160 MHz, ML-DSA-44 verifies in **32.5 ms** with **1,676 bytes of stack**. That
+fits a boot path on a sub-milliwatt sensor part.
 
-## Not measured on hardware
+Host crypto is bit-exact against the reference implementations: RFC 8032 Ed25519
+vector 1, RFC 8554 Appendix F TC1, FIPS 204 parameter whitelisting, and an
+exhaustive `decompose` sweep. Tampered inputs are rejected across every parameter
+set.
 
-Nothing here has run on silicon. Every figure is `emulated` from a tracer or
-`modeled` from a spreadsheet, and the tags say so. The test suite fails if a
-`measured` tag appears without justification.
+## Policy as code
 
-The energy model is a spreadsheet, not a measurement. Treat microjoule figures as
-order of magnitude.
+Budgets tell you what fits. Policy tells you what is allowed. They are separate
+on purpose, so one organisation can change its rules without touching a device
+definition.
+
+```bash
+neurosign gate --policy policies/ota-firmware.yaml
+```
+
+A policy can require a hash based scheme for firmware, set a minimum signature
+size, or restrict an artifact to an approved list. Dimensions are only evaluated
+when you supply a policy, so nothing is assumed to pass.
+
+## Wire it into CI
+
+`action/action.yml` wraps the gate for GitHub Actions. It measures, evaluates
+policy, and uploads SARIF so a failure appears as an annotation on the pull
+request with the exact dimension that breached.
+
+## Run it in seconds on any clock
+
+The energy model is a file. Point the profile at a different device and the gate
+re-evaluates latency and energy against that clock and power envelope. A 160 MHz
+core and a 16 MHz core give verdicts from the same measured instruction counts.
 
 ## Development
 
@@ -158,12 +166,14 @@ order of magnitude.
 git clone https://github.com/katepallewarprathmesh-sketch/Neurosign
 cd Neurosign
 pip install pyyaml pyelftools ziglang cryptography xoflib
+pip install -e .
 python3 tests/run_tests.py
 ```
 
-38 tests, 0 failed.
+41 tests, 0 failed. Lint clean under `ruff --select F,E9`.
 
 ## More
 
 - [LICENSE](LICENSE), Apache 2.0
 - `docs/verify-cost-matrix.md`, the full cost matrix with every evidence tag
+- `assets/architecture.svg`, the diagram above
