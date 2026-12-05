@@ -178,4 +178,4 @@ python3 tests/run_tests.py
 
 - [LICENSE](LICENSE), Apache 2.0
 - `docs/verify-cost-matrix.md`, the full cost matrix with every evidence tag
-- `assets/architecture.svg`, the editable source of the diagram above
+- `assets/architecture.svg`, the editable source of the diagram above (`python3 tools/render_arch.py` re-renders the PNG)
