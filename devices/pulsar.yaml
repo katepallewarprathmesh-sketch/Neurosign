@@ -1,0 +1,58 @@
+# Pulsar-shaped device profile. NOT an Innatera deliverable, and NOT a claim that
+# this is how their product works.
+
+device: pulsar-rv32
+profile: constrained
+
+# Pulsar has NO on-chip nonvolatile memory -- designs use an external flash
+# device over QSPI. That single fact dominates the security story: the code image
+# sits in a separate, readable chip, so "is this firmware authentic" is decided
+# in software by the RISC-V core, not by a hardware root of trust in the MCU.
+# Compare an MCU with embedded flash plus a boot ROM: there the ROM verifies
+# before anything executes. Here the verify code and the thing being verified
+# live in the same external flash that an attacker can clip and read.
+
+events:
+  - name: boot
+    verify_policy: per_boot
+    events_per_day: 5.0       # always-on sensing device: boots/wakes often
+  - name: ota_update
+    verify_policy: per_ota
+    events_per_day: 0.02
+
+budgets:
+  # External flash is a separate part; size is the designer's choice, so flash is
+  # not the binding constraint here. RAM is.
+  flash_bytes: 2097152
+  sram_bytes: 393216          # vendor: 384 KB on-chip
+  # Of which 128 KB is dedicated to the CNN engine and 32 KB is retention SRAM.
+  # The control CPU realistically has far less than 384 KB to itself. This budget
+  # is the honest open question, not a number I can defend -- see pulsar-fit.md.
+  verify_peak_ram_bytes: 40960
+  # 160 MHz max CPU. Verify at boot is on the critical path: a doorbell or
+  # hearable that takes 2 s to decide the firmware is authentic is a dead product.
+  # 150 ms is deliberately tight to show what that constraint does to the options.
+  verify_latency_ms: 150
+  radio_bytes_per_update_extra: 4096
+  battery_life_impact_pct_max: 0.5
+  retention_sram_bytes: 32768
+
+artifacts:
+  # Split deliberately. Boot is latency-critical (a device that takes 2 s to
+  # decide its own firmware is authentic is unusable), OTA is not (it happens
+  # 0.02 times a day and the device is awake anyway). One budget for both would
+  # force the boot constraint onto the OTA path for no reason.
+  boot_firmware:
+    alg: [ML-DSA-44]
+    max_sig_bytes: 2420
+  ota_firmware:
+    alg: [LMS-SHA256-M32-H10]
+    max_sig_bytes: 2420
+  model_graph:
+    alg: [ML-DSA-44]
+    max_sig_bytes: 2420
+  root_anchor:
+    alg: [SLH-DSA-192s]
+    verify_at: provisioning
+
+policy: strict

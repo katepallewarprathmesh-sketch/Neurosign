@@ -35,6 +35,11 @@ class Finding:
     ok: bool
     artifact: str = ""
     note: str = ""
+    #: "<=" for "value must not exceed budget" (most dimensions),
+    #: ">=" for "value must meet a minimum" (policy_sig_floor). Rendering a
+    #: minimum as "<=" printed `1,452 <= 1,292 ... ok`, which is arithmetically
+    #: false and reads as a broken gate even though the check itself was right.
+    comparison: str = "<="
     #: present for modeled ranges so the report can show the spread
     lo: float | None = None
     hi: float | None = None
@@ -46,7 +51,12 @@ class Finding:
             return (f"  {status} {self.dimension:<30} {'yes' if self.value else 'no':>22}"
                     f"   {'permitted' if self.ok else 'denied':>10}  [{self.tag}]"
                     + (f"\n         {self.note}" if self.note else ""))
-        sign = "<=" if self.ok else ">"
+        op = self.comparison
+        # "<=" reads "<=" when fine and ">" when breached; ">=" mirrors that.
+        if op == ">=":
+            sign = ">=" if self.ok else "<"
+        else:
+            sign = "<=" if self.ok else ">"
         val = _fmt(self.value, self.unit)
         spread = ""
         # only show a range when the two ends actually differ; "0.0 (range
@@ -241,7 +251,8 @@ def evaluate(matrix: dict, config: dict, *, alg: str, artifact: str,
                 findings.append(Finding(
                     "policy_sig_floor", sig, float(floor), "B", Tag.EMULATED,
                     sig >= floor, f"{artifact}/{alg}",
-                    note="minimum signature size required by policy"))
+                    note="minimum signature size required by policy",
+                    comparison=">="))
 
     failures = [f for f in findings if not f.ok]
     return GateResult(ok=not failures, findings=findings, failures=failures)

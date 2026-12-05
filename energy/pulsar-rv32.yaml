@@ -1,0 +1,56 @@
+# Energy model constants for the Innatera Pulsar RISC-V core.
+#
+# STATUS: UNVERIFIED. This file exists so that a Pulsar-shaped device profile can
+# be gated end to end, not because anyone has measured Pulsar. Every figure below
+# is either taken from Innatera's public documentation (marked `vendor`) or
+# carried over from the generic RV32 model (marked `modeled`), and the difference
+# matters:
+#
+#   clock_hz, sram sizing   -> vendor  (Innatera public specs)
+#   instruction_pj          -> modeled (NOT Pulsar. See note below.)
+#
+# Why per-instruction energy is not scaled with clock: dynamic energy per
+# instruction is roughly C*V^2 and is independent of frequency. Raising the clock
+# raises *power*, not the energy of a given instruction. So the pJ figures from
+# energy/generic-rv32.yaml are carried over unchanged while the clock changes.
+# That is the physically defensible choice, and it is still an estimate: an
+# in-order RV32IMC core with an FPU, on TSMC 28nm, may well be more efficient per
+# instruction than a Cortex-M4-class figure.
+#
+# What this file must NOT be used for: quoting Pulsar power numbers. Pulsar's
+# headline 400-600 uW is the *whole chip* doing sensor inference, dominated by
+# the analog SNN fabric, not by CPU instruction fetch. Comparing a verify energy
+# against 400 uW directly is a category error unless you say what you are
+# comparing. See docs/pulsar-fit.md for the honest version.
+
+target: pulsar-rv32
+tag: modeled
+source: "clock + memory from Innatera public Pulsar specs; pJ figures NOT measured on Pulsar"
+notes: >
+  Pulsar integrates an open-source CV32E40P RISC-V core (RV32IMC, optional FPU)
+  at up to 160 MHz, 384 KB on-chip SRAM (128 KB dedicated to the CNN engine,
+  32 KB retention). No on-chip nonvolatile memory: designs use an external flash
+  device. Instruction energies are inherited from the generic RV32 model and are
+  the weakest part of this file.
+
+clock_hz: 160000000        # vendor: Pulsar max CPU speed, 160 MHz
+vdd_v: 1.8                 # modeled: 28nm low-power typical; NOT confirmed
+
+# Per-instruction energy, pJ (min, typical, max). Inherited -- see header.
+instruction_pj:
+  alu:      {min: 3.0,  typ: 4.5,  max: 6.5}
+  muldiv:   {min: 9.0,  typ: 14.0, max: 22.0}
+  load:     {min: 6.0,  typ: 9.0,  max: 14.0}
+  store:    {min: 6.0,  typ: 9.0,  max: 14.0}
+  branch:   {min: 4.0,  typ: 6.0,  max: 9.0}
+  jump:     {min: 4.0,  typ: 6.0,  max: 9.0}
+
+  sram_pj_per_byte:  {min: 0.20, typ: 0.35, max: 0.60}
+  flash_pj_per_byte: {min: 0.90, typ: 1.55, max: 2.60}
+
+event_uj:
+  radio_wake: {min: 8.0, typ: 12.0, max: 20.0}
+
+battery:
+  capacity_mah: 30         # modeled: hearable / small wearable class
+  nominal_v: 3.0
