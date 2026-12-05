@@ -38,9 +38,23 @@ def main() -> int:
         print(f"missing {SVG}", file=sys.stderr)
         return 2
 
-    cairosvg.svg2png(url=str(SVG), write_to=str(PNG),
-                     output_width=WIDTH, background_color=BACKGROUND)
-    print(f"wrote {PNG.relative_to(ROOT)} ({PNG.stat().st_size:,} bytes)")
+    # Render to an in-memory PNG, then flatten onto an opaque background. Passing
+    # background_color to cairosvg is not enough: it leaves a semi-transparent
+    # row at the bottom edge and a transparent column at the left, which show up
+    # as a pale seam when the image sits on a white page such as GitHub.
+    import io
+
+    from PIL import Image
+
+    raw = cairosvg.svg2png(url=str(SVG), output_width=WIDTH)
+    img = Image.open(io.BytesIO(raw)).convert("RGBA")
+    flat = Image.new("RGB", img.size, BACKGROUND)
+    flat.paste(img, mask=img.split()[-1])
+    flat.save(PNG, "PNG", optimize=True)
+
+    assert flat.size == img.size
+    print(f"wrote {PNG.relative_to(ROOT)} ({PNG.stat().st_size:,} bytes, "
+          f"{flat.size[0]}x{flat.size[1]}, fully opaque)")
     return 0
 
 
