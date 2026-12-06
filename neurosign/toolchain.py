@@ -52,8 +52,17 @@ def _find_zig() -> str:
 class Target:
     """The exact compiler configuration every measurement is taken with."""
 
-    cpu: str = "baseline_rv32+m+a+c"
+    # RV32IMC, matching the CV32E40P control core used on parts like Innatera's
+    # Pulsar. The A (atomic) extension is deliberately absent: our verifier is
+    # single-threaded and CV32E40P does not implement it, so targeting M+A+C
+    # would produce code the real core cannot execute.
+    cpu: str = "baseline_rv32+m+c"
     triple: str = "riscv32-freestanding-none"
+    # Soft-float ABI. The verifier uses no floating point, and the default
+    # (double-float) will not link against freestanding firmware built for a
+    # soft-float runtime. Confirmed to produce identical code size and identical
+    # instruction count to the default build, so this costs nothing.
+    abi: str = "ilp32"
     opt: str = "-O2"
     entry: str = "__start"
 
@@ -66,7 +75,8 @@ class Target:
             # spelling that older clang accepted is now rejected, and
             # `-target foo` is parsed as a stray input file. Kept as one
             # constant argument so this cannot rot in three places again.
-            "cc", f"--target={self.triple}", f"-mcpu={self.cpu}", self.opt,
+            "cc", f"--target={self.triple}", f"-mcpu={self.cpu}",
+            f"-mabi={self.abi}", self.opt,
             "-nostdlib", "-ffreestanding", "-fno-builtin",
             "-Wl,-e," + self.entry,
             "-I", str(COMMON),
