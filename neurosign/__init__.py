@@ -98,18 +98,16 @@ def gate(config="neurosign.yaml", matrix="docs/verify-cost-matrix.json",
     skipped = []
     for name in algs:
         spec = config_d["artifacts"].get(name, {})
-        # An artifact verified at provisioning never runs on the device, so it
-        # has no on-device cost to gate. Including it would fail the whole run on
-        # a dimension that does not apply -- the same bug the CLI had, where
-        # `root_anchor` (SLH-DSA, provisioned) failed the gate for a missing
-        # matrix row that it should never have been asked for.
-        if spec.get("verify_at") == "provisioning":
-            skipped.append(name)
-            continue
+        # A provisioned artifact is still gated. It used to be skipped outright,
+        # which is how a policy-named root anchor stayed unmeasured for months:
+        # the gate never asked for a row, so nothing ever failed. It is now
+        # evaluated with device-resident dimensions marked advisory, so a missing
+        # or over-budget measurement is visible instead of silently absent.
+        prov = spec.get("verify_at") == "provisioning"
         for alg in spec.get("alg", []):
             results.append((name, alg, _gate.evaluate(
                 matrix_d, config_d, alg=alg, artifact=name,
-                energy_model=energy_d, policy=policy_d)))
+                energy_model=energy_d, policy=policy_d, provisioning=prov)))
 
     ok = all(r.ok for _, _, r in results) if results else False
     result = _gate.GateResult(

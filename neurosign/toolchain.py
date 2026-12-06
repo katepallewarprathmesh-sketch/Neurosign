@@ -135,6 +135,43 @@ def lms_image(height: int) -> ImageSpec:
     )
 
 
+#: FIPS 205 parameter sets, mapped to the vendored reference's params header.
+SLH_PARAMS = {
+    "128s": ("sphincs-shake-128s", "SLH_PARAM_128S"),
+    "128f": ("sphincs-shake-128f", "SLH_PARAM_128F"),
+    "192s": ("sphincs-shake-192s", None),
+}
+
+
+def slhdsa_image(param: str) -> ImageSpec:
+    """The SLH-DSA verify image for one FIPS 205 parameter set.
+
+    The sources are the vendored PySPX 0.5.0 reference, pruned to the SHAKE
+    variant. `params.h` includes `params/params-<PARAMS>.h` by name, so PARAMS
+    is not optional; the bit that selects which bundled vector header `main.c`
+    compiles in is a separate macro.
+    """
+    ref = FIRMWARE / "verify-slhdsa" / "ref"
+    params_name, param_macro = SLH_PARAMS[param]
+    defines = {"PARAMS": params_name}
+    if param_macro:
+        defines[param_macro] = "1"
+    return ImageSpec(
+        name=f"verify-slhdsa-{param}",
+        sources=(
+            FIRMWARE / "verify-slhdsa" / "main.c",
+            FIRMWARE / "verify-slhdsa" / "sphincs_stub.c",
+            FIRMWARE / "verify-slhdsa" / "ns_mem_impl.c",
+        ) + tuple(ref / f for f in (
+            "address.c", "fips202.c", "hash_shake.c", "thash_shake_robust.c",
+            "merkle.c", "fors.c", "wots.c", "utils.c", "utilsx1.c", "wotsx1.c",
+            "sign.c",
+        )),
+        includes=(FIRMWARE / "verify-slhdsa", ref),
+        defines=defines,
+    )
+
+
 def selftest_image() -> ImageSpec:
     """The on-target self-test. This is the tracer's gate, not a demo."""
     return ImageSpec(
@@ -147,3 +184,4 @@ def selftest_image() -> ImageSpec:
 
 ALL_MLDSA_LEVELS = ("44", "65", "87")
 ALL_LMS_HEIGHTS = (5, 10)
+ALL_SLH_PARAMS = ("128s", "128f", "192s")

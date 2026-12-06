@@ -12,6 +12,9 @@ from `energy/<target>.yaml` constants that are themselves estimates.
 | ML-DSA-87 | 4627 | 2592 | 13,442,454 | 1,676 | 32,336 | 9,384 | 60.4-105.3 | no | instr emulated, energy modeled |
 | LMS-SHA256-M32-H5 | 1292 | 56 | 23,866,032 | 820 | 1,439 | 3,274 | 85.1-146.4 | yes | instr emulated, energy modeled |
 | LMS-SHA256-M32-H10 | 1452 | 56 | 29,850,010 | 820 | 1,599 | 3,274 | 106.5-183.1 | yes | instr emulated, energy modeled |
+| SLH-DSA-SHAKE-128s | 7856 | 32 | 79,600,560 | 2,952 | 0 | 20,274 | 330.9-582.2 | yes | instr emulated, energy modeled |
+| SLH-DSA-SHAKE-128f | 17088 | 32 | 226,788,944 | 3,672 | 0 | 20,118 | 942.7-1658.6 | yes | instr emulated, energy modeled |
+| SLH-DSA-SHAKE-192s | 16224 | 48 | 122,044,672 | 5,000 | 0 | 22,160 | 507.6-893.2 | yes | instr emulated, energy modeled |
 
 ## Raw tracer output
 
@@ -22,3 +25,6 @@ from `energy/<target>.yaml` constants that are themselves estimates.
 | ML-DSA-87 | 13,442,454 | 9,543,107 | 1,017,862 | 1,997,880 | 1,500,357 | 356,243 | 44,866 | yes |
 | LMS-SHA256-M32-H5 | 23,866,032 | 18,655,444 | 0 | 2,840,354 | 1,326,465 | 944,818 | 98,950 | yes |
 | LMS-SHA256-M32-H10 | 29,850,010 | 23,330,891 | 0 | 3,553,369 | 1,660,020 | 1,181,679 | 124,050 | yes |
+| SLH-DSA-SHAKE-128s | 79,600,560 | 48,056,569 | 4,196 | 16,331,000 | 13,924,509 | 1,206,054 | 82,427 | yes |
+| SLH-DSA-SHAKE-128f | 226,788,944 | 136,945,049 | 11,950 | 46,526,139 | 39,667,102 | 3,416,998 | 233,655 | yes |
+| SLH-DSA-SHAKE-192s | 122,044,672 | 73,504,603 | 6,352 | 25,063,815 | 21,365,070 | 1,986,311 | 124,872 | yes |

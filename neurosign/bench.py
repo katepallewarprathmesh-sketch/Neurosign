@@ -43,6 +43,15 @@ CRYPTO_PARAMS: dict[str, dict] = {
                               pk_bytes=56, flash_src="lms"),
     "LMS-SHA256-M32-H10": dict(h=10, sig_bytes=4 + 4 + 32 * 35 + 4 + 32 * 10,
                                pk_bytes=56, flash_src="lms"),
+    # FIPS 205. Sizes are the standard's; the cost is the vendored PySPX
+    # reference built for rv32imc, which is why these rows are the most
+    # expensive in the table. FLASH_SRC selects the parameter set by name.
+    "SLH-DSA-SHAKE-128s": dict(sig_bytes=7856, pk_bytes=32,
+                               flash_src="slhdsa", slh_param="128s"),
+    "SLH-DSA-SHAKE-128f": dict(sig_bytes=17088, pk_bytes=32,
+                               flash_src="slhdsa", slh_param="128f"),
+    "SLH-DSA-SHAKE-192s": dict(sig_bytes=16224, pk_bytes=48,
+                               flash_src="slhdsa", slh_param="192s"),
 }
 
 
@@ -277,6 +286,9 @@ def measure(target: str = "sim-rv32", *, max_instr: int = 2_000_000_000,
             if params["flash_src"] == "mldsa":
                 level = name.split("-")[-1]
                 build_mldsa_image(level, elf)
+            elif params["flash_src"] == "slhdsa":
+                from .toolchain import slhdsa_image
+                slhdsa_image(params["slh_param"]).compile(elf)
             else:
                 build_lms_image(params["h"], elf)
 
@@ -310,7 +322,7 @@ def measure(target: str = "sim-rv32", *, max_instr: int = 2_000_000_000,
                                               sram_bytes=_static_ram_bytes(elf),
                                               flash_bytes=_section_bytes(elf, ".text")),
                 static_ram_bytes=_static_ram_bytes(elf),
-                signer_stateful=params["flash_src"] == "lms",
+                signer_stateful=params["flash_src"] in ("lms", "slhdsa"),
                 standard="FIPS 204" if params["flash_src"] == "mldsa" else "RFC 8554",
                 nist_status=("FIPS 204 final" if params["flash_src"] == "mldsa"
                              else "SP 800-208 / CNSA 2.0 firmware signing"),

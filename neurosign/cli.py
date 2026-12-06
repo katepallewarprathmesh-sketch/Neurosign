@@ -106,16 +106,14 @@ def cmd_gate(args: argparse.Namespace) -> int:
     rendered: list[str] = []
     gate_results: list[tuple[str, str, object]] = []
     for name, spec in targets.items():
-        if spec.get("verify_at") == "provisioning":
-            rendered.append(f"SKIP {name}: verified at provisioning, not on-device")
-            continue
+        prov = spec.get("verify_at") == "provisioning"
         algs = spec.get("alg") or []
         if not algs:
             rendered.append(f"SKIP {name}: no algorithms pinned")
             continue
         for alg in algs:
             res = gate.evaluate(matrix, config, alg=alg, artifact=name,
-                                energy_model=em, policy=pol)
+                                energy_model=em, policy=pol, provisioning=prov)
             gate_results.append((name, alg, res))
             if not res.ok:
                 failed += 1
@@ -123,7 +121,10 @@ def cmd_gate(args: argparse.Namespace) -> int:
                     matrix, config, artifact=name,
                     allowed=[a for a in algs if a != alg],
                     energy_model=em)
-            rendered.append(res.render(f"{name} / {alg}"))
+            label = f"{name} / {alg}"
+            if prov:
+                label += " (provisioning: device budgets advisory)"
+            rendered.append(res.render(label))
             rendered.append("")
 
     out = "\n".join(rendered)

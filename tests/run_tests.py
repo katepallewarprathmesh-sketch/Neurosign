@@ -438,6 +438,71 @@ def test_policy_layer() -> None:
 
 
 
+def test_policy_hash_based_coverage() -> None:
+    """A hash-based requirement must not delete the hash-based algorithm.
+
+    `require_hash_based` once kept only names starting with "LMS". The
+    root_anchor policy names SLH-DSA-192s as its sole permitted algorithm, so
+    that filter emptied the allow-list and denied the algorithm the rule was
+    written to select. The check is that an SLH-DSA policy admits SLH-DSA.
+    """
+    from neurosign import budget as gate
+    root = pathlib.Path(ROOT)
+    matrix = gate.load_matrix(root / "docs" / "verify-cost-matrix.json")
+    cfg = gate.load_config(root / "neurosign.yaml")
+    em = gate.load_config(root / "energy" / "generic-rv32.yaml")
+    pol = gate.load_config(root / "policies" / "ota-firmware.yaml")
+
+    res = gate.evaluate(matrix, cfg, alg="SLH-DSA-192s", artifact="root_anchor",
+                        energy_model=em, policy=pol, provisioning=True)
+    allow = [f for f in res.findings if f.dimension == "policy_allowlist"]
+    ok = bool(allow) and allow[0].ok
+    return ok, ("SLH-DSA-192s permitted for root_anchor" if ok
+                else (allow[0].note if allow else "no allowlist finding"))
+
+
+def test_alg_name_aliases() -> None:
+    """A policy name and a matrix name for one algorithm must resolve together.
+
+    Policies say "SLH-DSA-192s"; FIPS 205 and the cost matrix say
+    "SLH-DSA-SHAKE-192s". The gate used to answer "no cost-matrix row for
+    SLH-DSA-192s" while that row sat in the file, and a missing-row failure
+    looks identical to a genuinely unmeasured algorithm.
+    """
+    from neurosign import budget as gate
+    root = pathlib.Path(ROOT)
+    matrix = gate.load_matrix(root / "docs" / "verify-cost-matrix.json")
+    row = gate._row_for(matrix, "SLH-DSA-192s")
+    ok = row is not None and row["algorithm"] == "SLH-DSA-SHAKE-192s"
+    return ok, (f"SLH-DSA-192s -> {row['algorithm']}" if ok
+                else "alias did not resolve")
+
+
+def test_provisioning_is_advisory() -> None:
+    """A provisioned anchor is reported, not skipped and not failed.
+
+    Skipping it is how the root anchor stayed unmeasured: no row was ever asked
+    for, so nothing ever failed. Failing it is wrong the other way, because a
+    bench-provisioned key never consumes the device's radio or latency budget.
+    The two device dimensions must come back advisory.
+    """
+    from neurosign import budget as gate
+    root = pathlib.Path(ROOT)
+    matrix = gate.load_matrix(root / "docs" / "verify-cost-matrix.json")
+    cfg = gate.load_config(root / "neurosign.yaml")
+    em = gate.load_config(root / "energy" / "generic-rv32.yaml")
+    pol = gate.load_config(root / "policies" / "ota-firmware.yaml")
+
+    res = gate.evaluate(matrix, cfg, alg="SLH-DSA-192s", artifact="root_anchor",
+                        energy_model=em, policy=pol, provisioning=True)
+    lat = [f for f in res.findings if f.dimension == "verify_latency_ms"]
+    onair = [f for f in res.findings if f.dimension == "radio_bytes_per_update_extra"]
+    ok = (res.ok and len(lat) == 1 and lat[0].advisory and not lat[0].ok
+          and len(onair) == 1 and onair[0].advisory)
+    return ok, ("gate passes, latency + radio n/a" if ok
+                else f"ok={res.ok} latency={lat[0].advisory if lat else 'missing'}")
+
+
 def test_public_api() -> None:
     """The facade must be usable without touching any internal module.
 
@@ -512,7 +577,9 @@ def main():
     # Order matters: the tracer gate runs first because every emulated result
     # downstream is meaningless if the decoder is wrong.
     for fn in (test_tracer_conformance, test_gate_fails_closed,
-               test_gate_enforces_every_budget, test_cost_matrix_is_tagged):
+               test_gate_enforces_every_budget, test_cost_matrix_is_tagged,
+               test_policy_hash_based_coverage, test_alg_name_aliases,
+               test_provisioning_is_advisory):
         ok, detail = fn()
         record(fn.__name__.replace("test_", "").replace("_", " "), ok, detail)
 

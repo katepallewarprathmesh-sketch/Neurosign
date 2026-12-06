@@ -43,6 +43,11 @@ class Finding:
     #: present for modeled ranges so the report can show the spread
     lo: float | None = None
     hi: float | None = None
+    #: True when the dimension does not apply to this deployment and is reported
+    #: for information. An advisory finding can be `ok=False` without failing the
+    #: gate, which is the difference between "this does not fit" and "this does
+    #: not apply here".
+    advisory: bool = False
 
     def line(self) -> str:
         # A policy allow-list is not a numeric bound; "no > yes" is nonsense.
@@ -64,7 +69,7 @@ class Finding:
         # reviewed
         if self.lo is not None and self.hi is not None and self.hi > self.lo:
             spread = f" (range {_fmt(self.lo, self.unit)}-{_fmt(self.hi, self.unit)})"
-        status = "ok  " if self.ok else "FAIL"
+        status = "ok  " if self.ok else ("n/a " if self.advisory else "FAIL")
         return (f"  {status} {self.dimension:<30} {val + spread:>22} {sign} "
                 f"{_fmt(self.budget, self.unit):>10}  [{self.tag}]"
                 + (f"\n         {self.note}" if self.note else ""))
@@ -95,9 +100,35 @@ class GateResult:
         return "\n".join(lines)
 
 
+#: Aliases between the names policies use and the names the matrix uses.
+#: FIPS 205 calls the set "SLH-DSA-SHAKE-192s"; a policy file that says
+#: "SLH-DSA-192s" means the same thing, because 192s exists only with SHAKE.
+#: Without this the gate reported "no cost-matrix row" for a row that was
+#: sitting right there, which is the failure mode this whole exercise was about.
+_ALG_ALIASES: dict[str, str] = {}
+for _base in ("128s", "128f", "192s", "192f", "256s", "256f"):
+    _ALG_ALIASES[f"SLH-DSA-{_base}"] = f"SLH-DSA-SHAKE-{_base}"
+
+
+#: Hash-based signature families. Their security rests only on the security of
+#: the underlying hash, with no lattice or code assumption to re-examine.
+_HASH_BASED_PREFIXES = ("LMS", "HSS", "XMSS", "SLH-DSA", "SPHINCS")
+
+
+def _is_hash_based(alg: str) -> bool:
+    up = alg.upper()
+    return any(up.startswith(p) for p in _HASH_BASED_PREFIXES)
+
+
+def canonical_alg(alg: str) -> str:
+    """The matrix name for an algorithm a policy named."""
+    return _ALG_ALIASES.get(alg, alg)
+
+
 def _row_for(matrix: dict, alg: str) -> dict | None:
+    want = canonical_alg(alg)
     for r in matrix.get("rows", []):
-        if r["algorithm"] == alg:
+        if canonical_alg(r["algorithm"]) == want:
             return r
     return None
 
@@ -121,12 +152,19 @@ def _num(row: dict, key: str) -> tuple[float, float, float, Tag] | None:
 
 def evaluate(matrix: dict, config: dict, *, alg: str, artifact: str,
              energy_model: dict | None = None,
-             policy: dict | None = None) -> GateResult:
+             policy: dict | None = None,
+             provisioning: bool = False) -> GateResult:
     """Check one (artifact, algorithm) pair against every budget dimension.
 
     `policy` is the org layer (policies/*.yaml), which is separate from the
     device budgets because it outlives any one board: a CNSA 2.0 shop and a
     cost-driven shop can share a device profile and diverge on policy.
+
+    `provisioning` marks an algorithm that is verified once at provisioning and
+    never on the device during operation. Its cost still gets reported, because
+    a provisioning step that does not fit is still a provisioning step that does
+    not fit, but the operational budgets it cannot consume are not charged
+    against it: a root anchor is checked on the bench, not on the coin cell.
     """
     budgets = config["budgets"]
     row = _row_for(matrix, alg)
@@ -161,6 +199,9 @@ def evaluate(matrix: dict, config: dict, *, alg: str, artifact: str,
                                 typ * scale <= budget, f"{artifact}/{alg}",
                                 lo=lo * scale, hi=hi * scale))
 
+    # A provisioned anchor never runs on the device during operation, so its
+    # device-resident dimensions are reported and marked advisory at the end of
+    # this function rather than failed here.
     check("verify_peak_ram", "peak_stack_bytes", "verify_peak_ram_bytes")
     # working RAM during verify = stack high-water + the verifier's own statics
     static_ram = row.get("static_ram_bytes", 0) or 0
@@ -234,10 +275,15 @@ def evaluate(matrix: dict, config: dict, *, alg: str, artifact: str,
         if spec:
             allowed = list(spec.get("allowed_algorithms", []))
             if spec.get("require_hash_based"):
-                # SP 800-208 / CNSA 2.0: prefer hash-based for firmware because
-                # its assumptions survive a quantum adversary without a new
-                # hardness assumption.
-                allowed = [a for a in allowed if a.upper().startswith("LMS")]
+                # Prefer hash-based for firmware because its assumptions survive
+                # a quantum adversary without a new hardness assumption.
+                #
+                # The test has to cover every hash-based family. An earlier
+                # version kept only names starting with "LMS", which silently
+                # deleted SLH-DSA from a policy whose sole named algorithm was
+                # SLH-DSA, so the allow-list came out empty and the algorithm was
+                # denied by the rule that was supposed to select it.
+                allowed = [a for a in allowed if _is_hash_based(a)]
             ok = alg in allowed
             findings.append(Finding(
                 "policy_allowlist", float(ok), 1.0, "", Tag.VENDOR, ok,
@@ -254,7 +300,14 @@ def evaluate(matrix: dict, config: dict, *, alg: str, artifact: str,
                     note="minimum signature size required by policy",
                     comparison=">="))
 
-    failures = [f for f in findings if not f.ok]
+    if provisioning:
+        # Every device-resident dimension is advisory for a provisioned anchor.
+        for f in findings:
+            if f.dimension not in ("measurement_present", "policy_allowlist",
+                                   "policy_sig_floor"):
+                f.advisory = True
+
+    failures = [f for f in findings if not f.ok and not f.advisory]
     return GateResult(ok=not failures, findings=findings, failures=failures)
 
 
