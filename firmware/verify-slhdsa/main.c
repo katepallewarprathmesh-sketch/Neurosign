@@ -22,13 +22,23 @@
 #include "api.h"
 
 /* The host harness places these in .rodata via the generated header. */
-/* One generated vector per parameter set; the build picks one with -DPARAMS. */
-#if defined(SLH_PARAM_128S)
+/* One generated vector per parameter set and hash family; the build picks one
+ * with -DPARAMS (which sets SPX_PARAMS) and, for the hash family, one of the
+ * SLH_PARAM_*_SHAKE / SLH_PARAM_*_SHA2 macros. The SHA2 sets matter here: on a
+ * 32-bit core SHAKE pays for emulating a 64-bit permutation, and the difference
+ * is the largest single term in the whole matrix. */
+#if defined(SLH_PARAM_128S_SHA2)
+#include "slh_vector_sha2_128s.h"
+#elif defined(SLH_PARAM_128F_SHA2)
+#include "slh_vector_sha2_128f.h"
+#elif defined(SLH_PARAM_192S_SHA2)
+#include "slh_vector_sha2_192s.h"
+#elif defined(SLH_PARAM_128S)
 #include "slh_vector_shake_128s.h"
 #elif defined(SLH_PARAM_128F)
 #include "slh_vector_shake_128f.h"
 #else
-#include "slh_vector.h"          /* 192s */
+#include "slh_vector.h"          /* SHAKE-192s */
 #endif
 
 static int verify_expected(void) {

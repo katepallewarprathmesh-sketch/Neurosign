@@ -47,11 +47,19 @@ CRYPTO_PARAMS: dict[str, dict] = {
     # reference built for rv32imc, which is why these rows are the most
     # expensive in the table. FLASH_SRC selects the parameter set by name.
     "SLH-DSA-SHAKE-128s": dict(sig_bytes=7856, pk_bytes=32,
-                               flash_src="slhdsa", slh_param="128s"),
+                               flash_src="slhdsa", slh_param="shake-128s"),
     "SLH-DSA-SHAKE-128f": dict(sig_bytes=17088, pk_bytes=32,
-                               flash_src="slhdsa", slh_param="128f"),
+                               flash_src="slhdsa", slh_param="shake-128f"),
     "SLH-DSA-SHAKE-192s": dict(sig_bytes=16224, pk_bytes=48,
-                               flash_src="slhdsa", slh_param="192s"),
+                               flash_src="slhdsa", slh_param="shake-192s"),
+    # Same parameter sets, SHA-2 instead of SHAKE. Cheaper on RV32 because
+    # SHA-256/512 are 32-bit-native while Keccak lanes are 64-bit.
+    "SLH-DSA-SHA2-128s": dict(sig_bytes=7856, pk_bytes=32,
+                              flash_src="slhdsa", slh_param="sha2-128s"),
+    "SLH-DSA-SHA2-128f": dict(sig_bytes=17088, pk_bytes=32,
+                              flash_src="slhdsa", slh_param="sha2-128f"),
+    "SLH-DSA-SHA2-192s": dict(sig_bytes=16224, pk_bytes=48,
+                              flash_src="slhdsa", slh_param="sha2-192s"),
 }
 
 

@@ -135,12 +135,31 @@ def lms_image(height: int) -> ImageSpec:
     )
 
 
-#: FIPS 205 parameter sets, mapped to the vendored reference's params header.
+#: SLH-DSA variants this build can measure, mapped to the vendored reference's
+#: params header and the macro that selects the bundled vector.
+#:
+#: The hash family is a real choice and not a cosmetic one: SHAKE needs a 64-bit
+#: permutation, and RV32 has no 64-bit rotate, so every Keccak lane operation
+#: decomposes into shift-and-or pairs. SHA-2 is native 32-bit work. On this core
+#: the SHA2 sets verify about 3x faster, which is why they are in the matrix
+#: rather than being left as an untested footnote.
 SLH_PARAMS = {
-    "128s": ("sphincs-shake-128s", "SLH_PARAM_128S"),
-    "128f": ("sphincs-shake-128f", "SLH_PARAM_128F"),
-    "192s": ("sphincs-shake-192s", None),
+    "shake-128s": ("sphincs-shake-128s", "SLH_PARAM_128S"),
+    "shake-128f": ("sphincs-shake-128f", "SLH_PARAM_128F"),
+    "shake-192s": ("sphincs-shake-192s", None),
+    "sha2-128s": ("sphincs-sha2-128s", "SLH_PARAM_128S_SHA2"),
+    "sha2-128f": ("sphincs-sha2-128f", "SLH_PARAM_128F_SHA2"),
+    "sha2-192s": ("sphincs-sha2-192s", "SLH_PARAM_192S_SHA2"),
 }
+
+#: Hash-family source files. Only one family is linked per image, so the two
+#: implementations never collide on a symbol.
+_SLH_HASH_SOURCES = {
+    "shake": ("fips202.c", "hash_shake.c", "thash_shake_robust.c"),
+    "sha2": ("sha2.c", "hash_sha2.c", "thash_sha2_robust.c"),
+}
+_SLH_CORE_SOURCES = ("address.c", "merkle.c", "fors.c", "wots.c", "utils.c",
+                     "utilsx1.c", "wotsx1.c", "sign.c")
 
 
 def slhdsa_image(param: str) -> ImageSpec:
@@ -153,6 +172,7 @@ def slhdsa_image(param: str) -> ImageSpec:
     """
     ref = FIRMWARE / "verify-slhdsa" / "ref"
     params_name, param_macro = SLH_PARAMS[param]
+    family = param.split("-")[0]
     defines = {"PARAMS": params_name}
     if param_macro:
         defines[param_macro] = "1"
@@ -162,11 +182,7 @@ def slhdsa_image(param: str) -> ImageSpec:
             FIRMWARE / "verify-slhdsa" / "main.c",
             FIRMWARE / "verify-slhdsa" / "sphincs_stub.c",
             FIRMWARE / "verify-slhdsa" / "ns_mem_impl.c",
-        ) + tuple(ref / f for f in (
-            "address.c", "fips202.c", "hash_shake.c", "thash_shake_robust.c",
-            "merkle.c", "fors.c", "wots.c", "utils.c", "utilsx1.c", "wotsx1.c",
-            "sign.c",
-        )),
+        ) + tuple(ref / f for f in _SLH_HASH_SOURCES[family] + _SLH_CORE_SOURCES),
         includes=(FIRMWARE / "verify-slhdsa", ref),
         defines=defines,
     )
@@ -184,4 +200,4 @@ def selftest_image() -> ImageSpec:
 
 ALL_MLDSA_LEVELS = ("44", "65", "87")
 ALL_LMS_HEIGHTS = (5, 10)
-ALL_SLH_PARAMS = ("128s", "128f", "192s")
+ALL_SLH_PARAMS = tuple(SLH_PARAMS)

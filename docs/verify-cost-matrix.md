@@ -15,6 +15,9 @@ from `energy/<target>.yaml` constants that are themselves estimates.
 | SLH-DSA-SHAKE-128s | 7856 | 32 | 79,600,560 | 2,952 | 0 | 20,274 | 330.9-582.2 | yes | instr emulated, energy modeled |
 | SLH-DSA-SHAKE-128f | 17088 | 32 | 226,788,944 | 3,672 | 0 | 20,118 | 942.7-1658.6 | yes | instr emulated, energy modeled |
 | SLH-DSA-SHAKE-192s | 16224 | 48 | 122,044,672 | 5,000 | 0 | 22,160 | 507.6-893.2 | yes | instr emulated, energy modeled |
+| SLH-DSA-SHA2-128s | 7856 | 32 | 26,780,376 | 3,032 | 0 | 84,270 | 99.4-172.1 | yes | instr emulated, energy modeled |
+| SLH-DSA-SHA2-128f | 17088 | 32 | 71,663,534 | 3,768 | 0 | 84,114 | 265.9-460.2 | yes | instr emulated, energy modeled |
+| SLH-DSA-SHA2-192s | 16224 | 48 | 45,921,854 | 6,240 | 0 | 87,374 | 173.3-300.7 | yes | instr emulated, energy modeled |
 
 ## Raw tracer output
 
@@ -28,3 +31,6 @@ from `energy/<target>.yaml` constants that are themselves estimates.
 | SLH-DSA-SHAKE-128s | 79,600,560 | 48,056,569 | 4,196 | 16,331,000 | 13,924,509 | 1,206,054 | 82,427 | yes |
 | SLH-DSA-SHAKE-128f | 226,788,944 | 136,945,049 | 11,950 | 46,526,139 | 39,667,102 | 3,416,998 | 233,655 | yes |
 | SLH-DSA-SHAKE-192s | 122,044,672 | 73,504,603 | 6,352 | 25,063,815 | 21,365,070 | 1,986,311 | 124,872 | yes |
+| SLH-DSA-SHA2-128s | 26,780,376 | 19,879,862 | 0 | 3,395,246 | 2,666,683 | 780,688 | 57,896 | yes |
+| SLH-DSA-SHA2-128f | 71,663,534 | 53,225,125 | 0 | 9,071,823 | 7,126,118 | 2,086,622 | 153,845 | yes |
+| SLH-DSA-SHA2-192s | 45,921,854 | 33,225,752 | 0 | 6,320,168 | 5,058,957 | 1,238,952 | 78,024 | yes |

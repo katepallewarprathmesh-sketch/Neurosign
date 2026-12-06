@@ -60,6 +60,42 @@
       "instructions": 13442454,
       "verified": true
     },
+    "SLH-DSA-SHA2-128f": {
+      "classes": {
+        "alu": 53225125,
+        "branch": 2086622,
+        "jump": 153845,
+        "load": 9071823,
+        "muldiv": 0,
+        "store": 7126118
+      },
+      "instructions": 71663534,
+      "verified": true
+    },
+    "SLH-DSA-SHA2-128s": {
+      "classes": {
+        "alu": 19879862,
+        "branch": 780688,
+        "jump": 57896,
+        "load": 3395246,
+        "muldiv": 0,
+        "store": 2666683
+      },
+      "instructions": 26780376,
+      "verified": true
+    },
+    "SLH-DSA-SHA2-192s": {
+      "classes": {
+        "alu": 33225752,
+        "branch": 1238952,
+        "jump": 78024,
+        "load": 6320168,
+        "muldiv": 0,
+        "store": 5058957
+      },
+      "instructions": 45921854,
+      "verified": true
+    },
     "SLH-DSA-SHAKE-128f": {
       "classes": {
         "alu": 136945049,
@@ -495,6 +531,156 @@
           "max": 122044672.0,
           "min": 122044672.0,
           "typ": 122044672.0
+        }
+      }
+    },
+    {
+      "algorithm": "SLH-DSA-SHA2-128s",
+      "code_bytes_emitted": {
+        "source": "ELF .text of the verify image",
+        "tag": "emulated",
+        "unit": " B",
+        "value": {
+          "max": 84270.0,
+          "min": 84270.0,
+          "typ": 84270.0
+        }
+      },
+      "nist_status": "SP 800-208 / CNSA 2.0 firmware signing",
+      "notes": "",
+      "peak_stack_bytes": {
+        "source": "stack high-water mark, tracer",
+        "tag": "emulated",
+        "unit": " B",
+        "value": {
+          "max": 3032.0,
+          "min": 3032.0,
+          "typ": 3032.0
+        }
+      },
+      "public_key_bytes": 32,
+      "signature_bytes": 7856,
+      "signer_stateful": true,
+      "standard": "RFC 8554",
+      "static_ram_bytes": 0,
+      "verify_energy_uj": {
+        "source": "energy/sim-rv32.yaml (modeled)",
+        "tag": "modeled",
+        "unit": " uJ",
+        "value": {
+          "max": 172.136011,
+          "min": 99.441339,
+          "typ": 132.325778
+        }
+      },
+      "verify_instructions": {
+        "source": "neurosign.emulate (RV32IMAC instruction tracer)",
+        "tag": "emulated",
+        "unit": " instr",
+        "value": {
+          "max": 26780376.0,
+          "min": 26780376.0,
+          "typ": 26780376.0
+        }
+      }
+    },
+    {
+      "algorithm": "SLH-DSA-SHA2-128f",
+      "code_bytes_emitted": {
+        "source": "ELF .text of the verify image",
+        "tag": "emulated",
+        "unit": " B",
+        "value": {
+          "max": 84114.0,
+          "min": 84114.0,
+          "typ": 84114.0
+        }
+      },
+      "nist_status": "SP 800-208 / CNSA 2.0 firmware signing",
+      "notes": "",
+      "peak_stack_bytes": {
+        "source": "stack high-water mark, tracer",
+        "tag": "emulated",
+        "unit": " B",
+        "value": {
+          "max": 3768.0,
+          "min": 3768.0,
+          "typ": 3768.0
+        }
+      },
+      "public_key_bytes": 32,
+      "signature_bytes": 17088,
+      "signer_stateful": true,
+      "standard": "RFC 8554",
+      "static_ram_bytes": 0,
+      "verify_energy_uj": {
+        "source": "energy/sim-rv32.yaml (modeled)",
+        "tag": "modeled",
+        "unit": " uJ",
+        "value": {
+          "max": 460.1712958,
+          "min": 265.9005916,
+          "typ": 353.8041226
+        }
+      },
+      "verify_instructions": {
+        "source": "neurosign.emulate (RV32IMAC instruction tracer)",
+        "tag": "emulated",
+        "unit": " instr",
+        "value": {
+          "max": 71663534.0,
+          "min": 71663534.0,
+          "typ": 71663534.0
+        }
+      }
+    },
+    {
+      "algorithm": "SLH-DSA-SHA2-192s",
+      "code_bytes_emitted": {
+        "source": "ELF .text of the verify image",
+        "tag": "emulated",
+        "unit": " B",
+        "value": {
+          "max": 87374.0,
+          "min": 87374.0,
+          "typ": 87374.0
+        }
+      },
+      "nist_status": "SP 800-208 / CNSA 2.0 firmware signing",
+      "notes": "",
+      "peak_stack_bytes": {
+        "source": "stack high-water mark, tracer",
+        "tag": "emulated",
+        "unit": " B",
+        "value": {
+          "max": 6240.0,
+          "min": 6240.0,
+          "typ": 6240.0
+        }
+      },
+      "public_key_bytes": 48,
+      "signature_bytes": 16224,
+      "signer_stateful": true,
+      "standard": "RFC 8554",
+      "static_ram_bytes": 0,
+      "verify_energy_uj": {
+        "source": "energy/sim-rv32.yaml (modeled)",
+        "tag": "modeled",
+        "unit": " uJ",
+        "value": {
+          "max": 300.7101898,
+          "min": 173.29854659999998,
+          "typ": 230.6432116
+        }
+      },
+      "verify_instructions": {
+        "source": "neurosign.emulate (RV32IMAC instruction tracer)",
+        "tag": "emulated",
+        "unit": " instr",
+        "value": {
+          "max": 45921854.0,
+          "min": 45921854.0,
+          "typ": 45921854.0
         }
       }
     }
